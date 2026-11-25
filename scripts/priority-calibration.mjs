@@ -1,7 +1,9 @@
 // Usage: node scripts/priority-calibration.mjs [repo root]
 // Calibration check for the priority model (b2a7c3cf): do cost estimates predict
-// actual effort? Actual effort = code churn (added + deleted lines outside .bowman)
-// of the commits whose subject cites an implemented idea's short id.
+// actual effort? Two measures of effort: code churn (added + deleted lines outside
+// .bowman) of the commits whose subject cites an implemented idea's short id, and
+// the harness dollars recorded on an idea (realizedCostUsd), compounded to
+// today's money (5c1ccaa8).
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -17,9 +19,37 @@ for (const line of log.split("\n")) {
   if (stat && !stat[3].startsWith(".bowman") && !stat[3].endsWith("lock.yaml")) commits.at(-1).churn += Number(stat[1]) + Number(stat[2]);
 }
 
+// realizedCostUsd is a running nominal sum; git dates its increases. A dollar
+// spent earlier was worth more: cost_today = sum of increase * (1 + r)^(days / 365),
+// r = ANNUAL_DISCOUNT_RATE (packages/shared/src/constants.ts). Increases not
+// committed yet count as today's.
+const ANNUAL_RATE = 0.10;
+const YEAR_MS = 365 * 86_400_000;
+const compoundedUsd = (increases, now) =>
+  increases.reduce((sum, { at, usd }) => sum + usd * (1 + ANNUAL_RATE) ** (Math.max(0, now - at) / YEAR_MS), 0);
+function realizedIncreases(file, current) {
+  const history = execFileSync("git", ["-C", root, "log", "--reverse", "--format=@@%ct", "-p", "--", file], { encoding: "utf8", maxBuffer: 1 << 28 });
+  const increases = [];
+  let at = 0, previous = 0;
+  for (const line of history.split("\n")) {
+    if (/^@@\d+$/.test(line)) at = Number(line.slice(2)) * 1000;
+    const value = line.match(/^\+\s*"realizedCostUsd": ([\d.e-]+)/);
+    if (!value) continue;
+    if (Number(value[1]) > previous) increases.push({ at, usd: Number(value[1]) - previous });
+    previous = Number(value[1]);
+  }
+  if (current > previous) increases.push({ at: Date.now(), usd: current - previous });
+  return increases;
+}
+
 const rows = [];
+const paid = [];
 for (const file of fs.readdirSync(ideasDir)) {
   const idea = JSON.parse(fs.readFileSync(path.join(ideasDir, file), "utf8"));
+  if (idea.realizedCostUsd) {
+    const increases = realizedIncreases(path.join(".bowman", "ideas", file), idea.realizedCostUsd);
+    paid.push({ cost: idea.cost ?? 1, nominal: idea.realizedCostUsd, usd: compoundedUsd(increases, Date.now()) });
+  }
   if (idea.status?.state !== "implemented") continue;
   const cited = commits.filter((c) => c.churn > 0 && c.subject.includes(idea.id.slice(0, 8)));
   if (cited.length) rows.push({ cost: idea.cost ?? 1, churn: cited.reduce((sum, c) => sum + c.churn, 0) });
@@ -54,3 +84,7 @@ const rho = (set) => spearman(set.map((r) => r.cost), set.map((r) => r.churn)).t
 console.log(`implemented ideas cited by commits with code churn: ${rows.length}, with a non-default cost: ${estimated.length}`);
 console.log(`Spearman(cost, churn): all ${rho(rows)}, non-default cost only ${rho(estimated)}`);
 if (estimated.length < 30) console.log("Too few estimated ideas to calibrate (< 30); rerun as estimates accumulate.");
+
+const sum = (values) => values.reduce((total, value) => total + value, 0);
+console.log(`ideas with recorded harness dollars: ${paid.length}, $${sum(paid.map((r) => r.nominal)).toFixed(2)} nominal, $${sum(paid.map((r) => r.usd)).toFixed(2)} in today's money`);
+if (paid.length > 1) console.log(`Spearman(cost, harness dollars today): ${spearman(paid.map((r) => r.cost), paid.map((r) => r.usd)).toFixed(2)}`);

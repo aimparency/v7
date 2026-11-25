@@ -12,13 +12,13 @@
   ],
   "committedIn": [],
   "status": {
-    "state": "open",
-    "comment": "Modelled 2026-11-24 (before building): 21 ideas carry realizedCostUsd, the oldest from 2026-11-08, so the data spans ~16 days. At r = 10%/yr compounding multiplies a cost by 1.0042 at 16 days, 1.0079 at 30, 1.049 at 6 months, 1.10 at a year: far below the spread of the cost estimates it would be compared with. The opposite pull, the intelligence-growth discount (760d59dd), is 10-100x larger at every age (g=4/yr: ×0.94 at 16 days, ×0.50 at 6 months; g=10: ×0.90, ×0.32). Decision (reversible): don't build interest compounding on its own yet; build it as the second factor inside 760d59dd's one 'cost in today's money' function, cost_today = cost_then · (1+r)^(t) · g^(−t), so both share the git-date lookup from the design note above. Hypothesis that could fail: until the oldest realized cost is ~6 months old, compounding changes no idea's priority rank.",
-    "date": 1795472023532
+    "state": "implemented",
+    "comment": "scripts/priority-calibration.mjs, the only place that sums realized dollars so far (no view or branch aggregate uses realizedCostUsd yet), dates each increase of an idea's realizedCostUsd from its git history (git log -p on the idea file; uncommitted increase = now) and compounds it: Σ increase · 1.10^(days/365). Verified: increases parsed from git add up exactly to the stored nominal value (spot-checked 2b55e8c3: 0.545 → 0.769 → 1.466 → 2.156; 4c2e277e; 5c1ccaa8). Run 2026-11-24: 23 ideas, $22.17 nominal = $22.17 today (all costs ≤ 2 days old, so compounding adds ~0.03%). Finding: Spearman(estimated cost, harness dollars) = 0.73 on those 23, vs 0.45 for cost vs code churn on 102 implemented ideas: dollars track estimates better than churn, though n is small and the hook splits a turn's cost evenly over the ideas it touched. When a view or aggregate starts summing realized dollars, reuse this compounding.",
+    "date": 1795553062409
   },
   "intrinsicValue": 0,
   "cost": 2,
-  "realizedCostUsd": 0.380042,
+  "realizedCostUsd": 0.551993,
   "selfWeight": 1,
   "duration": 1,
   "costVariance": 0,

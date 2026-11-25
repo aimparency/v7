@@ -11,7 +11,7 @@
         -2.481761240407088,
         -0.3014318258131866
       ],
-      "weight": 1
+      "weight": 35
     },
     {
       "ideaId": "85309202-5a17-487a-afbc-04131756a19d",
@@ -19,7 +19,16 @@
         0.6688028351475127,
         2.4088799820038043
       ],
-      "weight": 1
+      "weight": 35
+    },
+    {
+      "ideaId": "740cadc5-880f-4d73-a640-23bd80a1c166",
+      "relativePosition": [
+        3.7,
+        -0.6
+      ],
+      "weight": 30,
+      "hypothesis": "Labels that never cross the bubble border make the graph readable at a glance, so ideas can be scanned without hovering or zooming."
     }
   ],
   "supportedIdeas": [
@@ -33,8 +42,9 @@
   },
   "intrinsicValue": 0,
   "cost": 1,
+  "realizedCostUsd": 0.171951,
+  "selfWeight": 0,
   "duration": 1,
   "costVariance": 0,
-  "valueVariance": 0,
-  "selfWeight": 0
+  "valueVariance": 0
 }

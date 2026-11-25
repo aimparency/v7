@@ -1,0 +1,25 @@
+{
+  "id": "740cadc5-880f-4d73-a640-23bd80a1c166",
+  "text": "Graph labels fit inside their bubble: circular line layout, scaled to fit, with correct word breaks",
+  "description": "Felix 2026-11-24: text sometimes overreaches the bubble border. Arrange the title as circular as possible, then scale it to fit. Correct word breaking with a fallback for unsure words; add \"-\" at a hyphenated line break.\n\nDesign: measure words with canvas measureText (cached), try 1..N line counts where middle lines may be wider than top/bottom (circle chords), pick the layout whose farthest line corner gives the largest scale. Layout is radius-independent (labels sit in scale(r)), so cache per title. Free break points without \"-\" after -, /, _, . and camelCase. Words without a safe break shrink instead; below a minimum size force a character break with \"-\". Dictionary hyphenation (Liang/TeX patterns via the hyphen package) as a child step.",
+  "archived": false,
+  "color": "#442d66",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "d0851a84-5300-4c25-a59e-7831c8f6b642"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "partially",
+    "comment": "Building the measured circle fit in a utility with unit tests.",
+    "date": 1795553005574
+  },
+  "intrinsicValue": 0,
+  "cost": 3,
+  "realizedCostUsd": 0.171951,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

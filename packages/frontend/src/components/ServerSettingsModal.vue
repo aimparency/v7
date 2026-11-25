@@ -18,7 +18,6 @@ const settings = reactive({
 })
 const loadedUrl = ref('')
 const error = ref('')
-const saved = ref(false)
 const busy = ref(false)
 
 onMounted(async () => {
@@ -34,11 +33,10 @@ onMounted(async () => {
 const save = async () => {
   busy.value = true
   error.value = ''
-  saved.value = false
   try {
     await trpc.auth.setServerSettings.mutate({ ...settings, publicUrl: settings.publicUrl.trim() })
     await viewer.load()
-    saved.value = true
+    emit('close')
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : String(caught)
   } finally {
@@ -48,7 +46,8 @@ const save = async () => {
 </script>
 
 <template>
-  <FormModalShell show title="Server settings" width="min(92vw, 36rem)" @request-close="emit('close')">
+  <!-- Enter saves and closes, like Space settings. -->
+  <FormModalShell show title="Server settings" width="min(92vw, 36rem)" @request-close="emit('close')" @confirm="save">
     <form id="server-settings-form" class="stack" @submit.prevent="save">
       <label class="stack field">
         <span>Public address</span>
@@ -94,9 +93,9 @@ const save = async () => {
       </label>
 
       <p v-if="error" class="error">{{ error }}</p>
-      <p v-if="saved" class="hint">Saved.</p>
     </form>
     <template #footer>
+      <button class="btn-secondary" type="button" @click="emit('close')">Cancel</button>
       <button class="btn-primary" form="server-settings-form" type="submit" :disabled="busy">Save</button>
     </template>
   </FormModalShell>
