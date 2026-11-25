@@ -1,0 +1,59 @@
+{
+  "id": "bd66942d-aaca-4eaf-b814-0bd48083d5c8",
+  "text": "Use the trustless-ai standards in Aimparency: \"don't trust, recompute\" for agent claims",
+  "description": "Source: https://trustless-ai.eth.limo/#standards (looked at 2026-11-26). CC0/Apache group of draft Ethereum standards (ERCs) for AI agents plus a tool, recompute-kit. Rule: anyone can check a claim again from public data; every check answers verified-good, verified-bad or UNVERIFIABLE. Young: repos started June 2026, 2-5 stars, specs are drafts, the site does not say who is behind it.\n\nFits, best first: (1) re-check \"implemented\" claims with recompute-kit and show a three-state badge (no blockchain); (2) ERC-8004 identity and reputation for wrapped agents, reputation from verified completions; (3) anchor .bowman commit hashes with ERC-8263 or OpenTimestamps; (4) later, if ideas get budgets: ERC-8275 / ConsultEscrow pay-on-delivery and ERC-8312 bounded actions.\n\nRelated: 43166d16 (recompute-kit as external verifier backend), 370bd773 (call with Tiago / recompute-kit), 17dff50a (harness verifier stage). Earlier ERC-8004 ideas (1fd5ede2, ad057bce) were cancelled in July 2026 for lack of a user need.",
+  "archived": false,
+  "color": "#6d4530",
+  "tags": [],
+  "supportingConnections": [
+    {
+      "ideaId": "4b467d38-4744-4c49-97fc-66b6f9276d9e",
+      "relativePosition": [
+        -1.84,
+        3.27
+      ],
+      "weight": 30.6,
+      "hypothesis": "Recomputable evidence with a visible three-state badge catches claimed-but-not-done work that a status comment alone hides."
+    },
+    {
+      "ideaId": "ba2bd0b8-4aa1-41f2-9f3e-68544563c0c8",
+      "relativePosition": [
+        0,
+        -3.75
+      ],
+      "weight": 15.3,
+      "hypothesis": "A public, verification-based track record per agent lets people outside this repo decide how far to trust an agent's completions."
+    },
+    {
+      "ideaId": "582ee19e-8078-4a1c-a1e9-153055fc7bd3",
+      "relativePosition": [
+        0.89,
+        3.64
+      ],
+      "weight": 13.5
+    },
+    {
+      "ideaId": "b33dd797-0d3b-49c7-a52d-40dc573da1ad",
+      "relativePosition": [
+        -3.74,
+        0.21
+      ],
+      "weight": 10
+    }
+  ],
+  "supportedIdeas": [
+    "5949b781-3f96-4028-a7bc-7d04f9226f9d"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "open",
+    "comment": "",
+    "date": 1795650484569
+  },
+  "intrinsicValue": 0,
+  "cost": 1,
+  "selfWeight": 30.6,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

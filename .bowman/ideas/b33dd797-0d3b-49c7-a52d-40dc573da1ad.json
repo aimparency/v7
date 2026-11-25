@@ -1,0 +1,24 @@
+{
+  "id": "b33dd797-0d3b-49c7-a52d-40dc573da1ad",
+  "text": "Later, if ideas get bounties or budgets: pay on verified delivery (ERC-8275 / ConsultEscrow) and cap agent spending (ERC-8312 bounded actions)",
+  "description": "ERC-8275 / ConsultEscrow: payment held in escrow and released when the completion is verified (ties to the three-state verification badge). ERC-8312 bounded actions: hard caps on what an agent may spend; pairs with the session-cost hook (2b55e8c3) and harness budgets (4ba40b58). Only relevant once ideas carry real money; related: the compute-bounty experiment 93e0d4c2.",
+  "archived": false,
+  "color": "#664c2b",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "bd66942d-aaca-4eaf-b814-0bd48083d5c8"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "open",
+    "comment": "",
+    "date": 1795650517015
+  },
+  "intrinsicValue": 0,
+  "cost": 5,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

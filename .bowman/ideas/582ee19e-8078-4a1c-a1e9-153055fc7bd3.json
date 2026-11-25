@@ -1,0 +1,24 @@
+{
+  "id": "582ee19e-8078-4a1c-a1e9-153055fc7bd3",
+  "text": "Timestamp .bowman commit hashes (ERC-8263 or OpenTimestamps) so anyone can prove an idea or result existed by a given time",
+  "description": "Anchor the commit, not a history inside the files: fits \"git is the history\". A commit hash of the .bowman state (or of a result) gets anchored with ERC-8263 or OpenTimestamps (Bitcoin-based, free, no wallet). Anyone can then prove that an idea, hypothesis or result existed at that time, e.g. for priority of ideas or for verified claims.",
+  "archived": false,
+  "color": "#745932",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "bd66942d-aaca-4eaf-b814-0bd48083d5c8"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "open",
+    "comment": "",
+    "date": 1795650516702
+  },
+  "intrinsicValue": 0,
+  "cost": 2,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

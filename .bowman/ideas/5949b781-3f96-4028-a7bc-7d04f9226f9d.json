@@ -12,7 +12,7 @@
         3,
         2.25
       ],
-      "weight": 1,
+      "weight": 5.277777777777778,
       "hypothesis": "Per-role models make verification by a different model family possible and cut cost by using cheap models where judgment matters less.",
       "reflection": "Held: one roles map was enough to make the verifier independent of the executor; no change to the stage machine was needed."
     },
@@ -22,7 +22,7 @@
         2.34,
         -2.93
       ],
-      "weight": 2,
+      "weight": 10.555555555555555,
       "hypothesis": "Injecting the right graph context up front replaces several orientation tool calls per cycle and makes weaker or cheaper models usable, because they no longer have to find the context themselves.",
       "reflection": "Held so far: on the real graph the compiled context is ~5k chars and carries the bets and outcomes that the old JSON dump buried; whether it makes cheaper models usable is untested until a real-model run."
     },
@@ -32,7 +32,7 @@
         2.41,
         -2.88
       ],
-      "weight": 2,
+      "weight": 10.555555555555555,
       "hypothesis": "Explicit stages with validated outputs make each part of the loop testable and replaceable, and stop one long free-form model run from skipping verification or reflection.",
       "reflection": "Held: the stage split made the other slices small; verify, reflect and a basic decompose fell out of it in the same change."
     },
@@ -42,7 +42,7 @@
         -2.76,
         -2.53
       ],
-      "weight": 3,
+      "weight": 15.833333333333332,
       "hypothesis": "Recursive decomposition into ideas with falsifiable hypotheses is what lets the loop make progress on high-level ideas instead of stopping at an empty frontier of containers (the current state of this graph).",
       "reflection": "Held in part: the harness can now break containers and too-large leaves into hypothesis-bearing children autonomously, and an offline eval shows its proposals land in the right area (0.687 vs 0.555 control) on 8 real parents. It does not yet reproduce the human's split (5% near-matches), which is why high-value decompositions should pass through the human (5e431a84) or ask first (bcc9755a)."
     },
@@ -52,7 +52,7 @@
         -3.72,
         0.48
       ],
-      "weight": 2,
+      "weight": 10.555555555555555,
       "hypothesis": "Delegating code changes to the best available coding agent keeps execution quality high while the harness stays model-agnostic.",
       "reflection": "Held: strong coding agents now do the code under the harness's loop, context, receipts and verification, with no graph access of their own; switching backends is one line in harness.json."
     },
@@ -62,7 +62,7 @@
         -1.27,
         3.53
       ],
-      "weight": 2,
+      "weight": 10.555555555555555,
       "hypothesis": "An independent verifier from another model family catches claimed-but-not-done work that self-reports miss, so autonomous completions can be trusted without Felix reviewing each one."
     },
     {
@@ -71,7 +71,7 @@
         1.07,
         -3.59
       ],
-      "weight": 1,
+      "weight": 5.277777777777778,
       "hypothesis": "Reflections written by the harness on every settle, instead of left to the agent's discretion, fill the hypothesis/reflection record that later decompositions learn from.",
       "reflection": "Held: reflections now happen as a side effect of every verified cycle, and the recursion up the graph needed no separate mechanism."
     },
@@ -81,7 +81,7 @@
         -3.71,
         -0.56
       ],
-      "weight": 1,
+      "weight": 5.277777777777778,
       "hypothesis": "Hard budgets make autonomous runs safe to leave unattended.",
       "reflection": "Budgets exist and are tested (token budget stops before the next stage, daily USD budget skips cycles); whether they make unattended runs safe is not yet observed in a long real run."
     },
@@ -91,7 +91,7 @@
         -3.71,
         0.55
       ],
-      "weight": 1,
+      "weight": 5.277777777777778,
       "hypothesis": "Config as a versioned file lets LLMs tune the harness and lets every change be diffed, reverted and compared on a benchmark.",
       "reflection": "Held: with config versioned and recorded in every trace, harness self-improvement experiments (5e7df03b) now have a knob to change and a version to compare by."
     },
@@ -101,7 +101,7 @@
         -3.08,
         -2.14
       ],
-      "weight": 1,
+      "weight": 5.277777777777778,
       "hypothesis": "Without stored traces no harness change can be evaluated except by rerunning live, which is too slow and expensive to iterate on.",
       "reflection": "Held: the stage runner already had all the pieces, so a full trace per cycle cost one small module; it is now the data source for cost accounting and memory-usefulness measurement."
     },
@@ -111,8 +111,17 @@
         -1.74,
         3.32
       ],
-      "weight": 1,
+      "weight": 5.277777777777778,
       "hypothesis": "A run on a real graph exposes what the throwaway project and offline eval could not: context size, conflicting work in a shared repo, and verifier behaviour on real claims."
+    },
+    {
+      "ideaId": "bd66942d-aaca-4eaf-b814-0bd48083d5c8",
+      "relativePosition": [
+        3.64,
+        0.89
+      ],
+      "weight": 5,
+      "hypothesis": "Claims that anyone can recompute from public data make the harness's autonomous completions credible to people outside this repo, not only to Felix."
     }
   ],
   "supportedIdeas": [
@@ -126,7 +135,7 @@
   },
   "intrinsicValue": 0,
   "cost": 2,
-  "selfWeight": 1,
+  "selfWeight": 5.277777777777778,
   "duration": 1,
   "costVariance": 0,
   "valueVariance": 0
