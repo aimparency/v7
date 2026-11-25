@@ -6,14 +6,6 @@
   "tags": [],
   "supportingConnections": [
     {
-      "ideaId": "1fd5ede2-5d81-4f38-8645-924887ab48ef",
-      "relativePosition": [
-        -2.21,
-        3.03
-      ],
-      "weight": 12.5
-    },
-    {
       "ideaId": "4545e25f-1c14-43ad-a2e4-06ac79786273",
       "relativePosition": [
         -0.3,
@@ -34,14 +26,6 @@
       "relativePosition": [
         -1.22,
         -3.54
-      ],
-      "weight": 12.5
-    },
-    {
-      "ideaId": "ad057bce-0bfc-4248-a2a5-9d8bc91360fb",
-      "relativePosition": [
-        -1.53,
-        -3.42
       ],
       "weight": 12.5
     },
@@ -69,6 +53,14 @@
         1.93
       ],
       "weight": 12.5
+    },
+    {
+      "ideaId": "ca0cd74f-fe9c-44d1-9fa9-85fca97439de",
+      "relativePosition": [
+        2.89,
+        2.39
+      ],
+      "weight": 1
     }
   ],
   "supportedIdeas": [

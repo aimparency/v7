@@ -1,7 +1,7 @@
 {
   "id": "1fd5ede2-5d81-4f38-8645-924887ab48ef",
-  "text": "Establish agent identity with ERC-8004 registration",
-  "description": "Register Bowman agent with unique ERC-8004 identity linked to operator wallet. This creates verifiable onchain identity enabling trust-based ecosystems, reputation systems, and agent-to-agent collaboration. Includes: agent identity creation, operator wallet association, ERC-8004 registration transaction on appropriate chain.",
+  "text": "Register the Aimparency node with an ERC-8004 identity, linked to its operator's wallet and pointing to its Agent Card and public graph",
+  "description": "Register the node (not each wrapped agent) with an ERC-8004 identity tied to the operator's wallet (wallet login exists: packages/backend/src/auth/wallet.ts). Its registration file names the A2A Agent Card (5cc73338), the MCP endpoint and the public graph address, so executor agents can find out what the node wants. Includes choosing the chain and making the registration transaction.\n\nRevived 2026-11-26 under c0913eb6 (node as principal). Originally a hackathon idea, cancelled 24 July 2026 as speculative.",
   "archived": false,
   "tags": [
     "identity",
@@ -9,29 +9,19 @@
     "onchain",
     "trust"
   ],
-  "supportingConnections": [
-    {
-      "ideaId": "ca0cd74f-fe9c-44d1-9fa9-85fca97439de",
-      "relativePosition": [
-        -1.8507420000243018,
-        1.6807004638977308
-      ],
-      "weight": 1,
-      "hypothesis": "The concrete integration attempt belongs beneath the broader ERC-8004 identity direction; both remain cancelled context pending external demand."
-    }
-  ],
+  "supportingConnections": [],
   "supportedIdeas": [
-    "1e1a2769-d498-4d99-8849-7241602ba1ef"
+    "c0913eb6-8d39-46e6-a2bf-ff192e05625e"
   ],
   "committedIn": [],
   "status": {
-    "state": "cancelled",
-    "comment": "Cancelled 24 July 2026: speculative on-chain registration inherited from the unvalidated ERC-8004 hackathon branch. Wallet identity and registration add operational/security burden without a current user or partner need. Retained as cancelled context so it is not recreated casually.",
-    "date": 1784886078459,
+    "state": "open",
+    "comment": "Revived 2026-11-26 (Felix: ERC-8004 may be interesting again; the node as decider/visionary). First step of c0913eb6.",
+    "date": 1795650614047,
     "reviewedAt": 1784886078351
   },
   "intrinsicValue": 0,
-  "cost": 1,
+  "cost": 2,
   "selfWeight": 1,
   "duration": 1,
   "costVariance": 0,

@@ -15,8 +15,17 @@
         1.4805457595554667,
         2.014443906854278
       ],
-      "weight": 1,
+      "weight": 35,
       "hypothesis": "Smallest protocol-compliant exposure of the strategy-agent architecture."
+    },
+    {
+      "ideaId": "c0913eb6-8d39-46e6-a2bf-ff192e05625e",
+      "relativePosition": [
+        -1.43,
+        -3.46
+      ],
+      "weight": 30,
+      "hypothesis": "A public ERC-8004 identity lets executor agents find an Aimparency node and lets it pick them by record, which supplies the concrete exchange 6c611056 waits for."
     }
   ],
   "supportedIdeas": [
@@ -31,7 +40,7 @@
   },
   "intrinsicValue": 0,
   "cost": 1,
-  "selfWeight": 1,
+  "selfWeight": 35,
   "duration": 1,
   "costVariance": 0,
   "valueVariance": 0

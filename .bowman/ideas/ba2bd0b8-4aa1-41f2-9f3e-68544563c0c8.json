@@ -1,13 +1,13 @@
 {
   "id": "ba2bd0b8-4aa1-41f2-9f3e-68544563c0c8",
-  "text": "ERC-8004 identities for wrapped agents, with reputation from how many of their completed ideas passed verification",
-  "description": "Aimparency already has wallet login (Sign-In with Ethereum, packages/backend/src/auth/wallet.ts). The wrapped agents (grok@v7, claude@v7, the harness executor) could each get an ERC-8004 identity; each one's reputation comes from the share of its implemented ideas that passed verification (the three-state badge). That gives the supervisor / trusted-motivator setup a public track record.\n\nDiffers from the cancelled 1fd5ede2 / ad057bce (July 2026: speculative on-chain registration without user need): here the reputation is computed from real verified work, so it only makes sense after the verification badge exists. Related: agents get a user identity (383e8949), commit signatures as identities (5955a048).",
+  "text": "Write ERC-8004 reputation feedback for executor agents after their completions are verified",
+  "description": "After an executor (an outside agent, or the wrapped agents grok@v7 / claude@v7 / the harness executor if they get their own identities) completes an idea, the node writes ERC-8004 feedback based on the verification result (three-state badge, 4b467d38): verified-good counts for, verified-bad against, unverifiable is recorded as such. So reputation reflects verified work, not self-reports.\n\nRole in c0913eb6: the node as principal is the one who judges and gives feedback. Related: agents get a user identity (383e8949), commit signatures as identities (5955a048).",
   "archived": false,
   "color": "#734730",
   "tags": [],
   "supportingConnections": [],
   "supportedIdeas": [
-    "bd66942d-aaca-4eaf-b814-0bd48083d5c8"
+    "c0913eb6-8d39-46e6-a2bf-ff192e05625e"
   ],
   "committedIn": [],
   "status": {

@@ -12,17 +12,8 @@
         -1.84,
         3.27
       ],
-      "weight": 30.6,
+      "weight": 22.950000000000003,
       "hypothesis": "Recomputable evidence with a visible three-state badge catches claimed-but-not-done work that a status comment alone hides."
-    },
-    {
-      "ideaId": "ba2bd0b8-4aa1-41f2-9f3e-68544563c0c8",
-      "relativePosition": [
-        0,
-        -3.75
-      ],
-      "weight": 15.3,
-      "hypothesis": "A public, verification-based track record per agent lets people outside this repo decide how far to trust an agent's completions."
     },
     {
       "ideaId": "582ee19e-8078-4a1c-a1e9-153055fc7bd3",
@@ -30,7 +21,7 @@
         0.89,
         3.64
       ],
-      "weight": 13.5
+      "weight": 10.125
     },
     {
       "ideaId": "b33dd797-0d3b-49c7-a52d-40dc573da1ad",
@@ -38,7 +29,15 @@
         -3.74,
         0.21
       ],
-      "weight": 10
+      "weight": 7.5
+    },
+    {
+      "ideaId": "c0913eb6-8d39-46e6-a2bf-ff192e05625e",
+      "relativePosition": [
+        -2.91,
+        -2.36
+      ],
+      "weight": 25
     }
   ],
   "supportedIdeas": [
@@ -52,7 +51,7 @@
   },
   "intrinsicValue": 0,
   "cost": 1,
-  "selfWeight": 30.6,
+  "selfWeight": 22.950000000000003,
   "duration": 1,
   "costVariance": 0,
   "valueVariance": 0

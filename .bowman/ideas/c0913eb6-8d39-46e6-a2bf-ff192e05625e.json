@@ -1,0 +1,61 @@
+{
+  "id": "c0913eb6-8d39-46e6-a2bf-ff192e05625e",
+  "text": "An Aimparency node as a principal in the ERC-8004 agent economy: it holds the intent (what is worth doing and why), hires executor agents, and judges their results",
+  "description": "Felix 2026-11-26: \"a node that uses aimparency could be the decider and visionary\".\n\nMost agents on ERC-8004 are executors: they offer a skill and take tasks. What they lack is a principal: someone who decides what is worth doing, why, and whether a result is good. An Aimparency node fills that role. Its graph (ideas, value, hypotheses) is the intent of a person or community.\n\nERC-8004 has three registries, and the node uses all three:\n- Identity: the node registers itself (1fd5ede2); its registration file points to its A2A Agent Card (5cc73338) and MCP endpoint and links its public graph, so others can read what it wants.\n- Reputation: it picks executors by their track record (ad057bce) and writes feedback after each verified completion (ba2bd0b8).\n- Validation: it asks for independent re-checks of claimed results (recompute-kit, 4b467d38) before marking an idea implemented.\n\nThe node's own reputation as a decider can come from its graph: how many of its connection hypotheses held (reflections). That is a track record of judgment, not of execution.\n\nSame direction, off-chain: 6c611056 (Aimparency as strategy and intent agent for external runtimes, A2A boundary). ERC-8004 would be its discovery and trust layer. ca0cd74f (bare \"Integrate ERC-8004\") stays cancelled; this idea replaces it.",
+  "archived": false,
+  "color": "#755533",
+  "tags": [],
+  "supportingConnections": [
+    {
+      "ideaId": "1fd5ede2-5d81-4f38-8645-924887ab48ef",
+      "relativePosition": [
+        -3.26,
+        1.86
+      ],
+      "weight": 12.75
+    },
+    {
+      "ideaId": "ad057bce-0bfc-4248-a2a5-9d8bc91360fb",
+      "relativePosition": [
+        3.74,
+        0.26
+      ],
+      "weight": 12.75,
+      "hypothesis": "Choosing executors by verified record gives fewer failed verifications than choosing them at random or by self-description."
+    },
+    {
+      "ideaId": "ba2bd0b8-4aa1-41f2-9f3e-68544563c0c8",
+      "relativePosition": [
+        2.17,
+        3.06
+      ],
+      "weight": 21.25,
+      "hypothesis": "Feedback tied to verification makes the node's ratings worth reading to others, because they rest on re-checked results."
+    },
+    {
+      "ideaId": "4b467d38-4744-4c49-97fc-66b6f9276d9e",
+      "relativePosition": [
+        -3.17,
+        2
+      ],
+      "weight": 15,
+      "hypothesis": "Validation through recompute-kit is what makes the node's judgment of results credible to the executors it rates."
+    }
+  ],
+  "supportedIdeas": [
+    "bd66942d-aaca-4eaf-b814-0bd48083d5c8",
+    "6c611056-04f7-4009-90f1-32c1a5da8de4"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "open",
+    "comment": "",
+    "date": 1795650594843
+  },
+  "intrinsicValue": 0,
+  "cost": 5,
+  "selfWeight": 38.25,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

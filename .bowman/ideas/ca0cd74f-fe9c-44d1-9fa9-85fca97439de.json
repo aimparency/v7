@@ -6,19 +6,19 @@
   "tags": [],
   "supportingConnections": [],
   "supportedIdeas": [
-    "1fd5ede2-5d81-4f38-8645-924887ab48ef"
+    "1e1a2769-d498-4d99-8849-7241602ba1ef"
   ],
   "committedIn": [],
   "status": {
     "state": "cancelled",
-    "comment": "Cancelled 24 July 2026: inherited from an expired hackathon direction that produced no validating feedback. No current customer, interoperability partner, or economic use case requires ERC-8004. Preserve the rejected intent for semantic duplicate/context checks; reconsider only when external evidence creates a concrete requirement.",
+    "comment": "Cancelled 24 July 2026 (hackathon leftover). 2026-11-26: superseded by c0913eb6 (Aimparency node as principal in ERC-8004); kept under the dropped routes.",
     "date": 1784886078410,
     "reviewedAt": 1784886078351
   },
   "intrinsicValue": 0,
   "cost": 1,
+  "selfWeight": 1,
   "duration": 1,
   "costVariance": 0,
-  "valueVariance": 0,
-  "selfWeight": 1
+  "valueVariance": 0
 }
