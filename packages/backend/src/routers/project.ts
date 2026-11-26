@@ -19,11 +19,9 @@ import { openGitRepository } from '../git-repository-cache.js';
 import { ensureProjectStructure, readProjectMeta, updateProjectMeta } from '../storage/project.js';
 import { listIdeas, scanIdeaFiles } from '../storage/ideas.js';
 import { listPhases } from '../storage/phases.js';
-import { indexIdeas, indexPhases } from '../search.js';
 import { generateEmbedding, loadVectorStore } from '../embeddings.js';
 import { rankSuggestions, readSelfDescription } from '../spaces/link-suggestions.js';
 import { backfillEmbeddings, ensureEmbeddings } from '../embedding-backfill.js';
-import { ensureSearchIndex } from '../search-index.js';
 import { t, procedure, delayedProcedure } from '../trpc.js';
 import { findSpaceByPath } from '../spaces/registry.js';
 import { readSpaceActivity } from '../spaces/activity.js';
@@ -154,12 +152,12 @@ export const projectRouter = t.router({
       space: spaceAddress
     }))
     .query(async ({ ctx, input }) => {
-      // Clients call getMeta first when opening a project: warm the search index
-      // and vector store now so the first idea-creation search isn't the cold
-      // one, and embed ideas that have no current embedding yet. Embedding costs
+      // Clients call getMeta first when opening a project: warm the vector store
+      // now so the first idea-creation search isn't the cold one, and embed
+      // ideas that have no current embedding yet. Embedding costs
       // the server, so only those who write the space set it off: a visitor
       // opening many spaces must not keep the server busy.
-      void Promise.all([ensureSearchIndex(input.space), loadVectorStore(input.space)])
+      void loadVectorStore(input.space)
         .catch(error => console.warn('[Search] Warm-up failed:', error));
       const writes = rightOn(findSpaceByPath(input.space), ctx.viewer ?? viewerFor(ctx.session?.token)) !== 'read';
       if (writes && process.env.NODE_ENV !== 'test') void ensureEmbeddings(input.space).catch(console.error);
@@ -264,13 +262,10 @@ export const projectRouter = t.router({
       space: spaceAddress
     }))
     .mutation(async ({ input }) => {
+      // Keyword search reads the ideas from disk on each search; only the
+      // embeddings are an index to bring up to date.
       const ideas = await listIdeas(input.space);
       const phases = await listPhases(input.space);
-
-      indexIdeas(input.space, ideas);
-      indexPhases(input.space, phases);
-
-      // Background embedding generation
       if (process.env.NODE_ENV !== 'test') void backfillEmbeddings(input.space).catch(console.error);
 
       return {

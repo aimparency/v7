@@ -1,0 +1,24 @@
+{
+  "id": "50891a41-16ee-4665-a3b8-70abef754556",
+  "text": "Idea search for agents: one fused ranking (BM25 over all fields + embeddings via RRF), compact MCP rows, related ideas from stored neighbours",
+  "description": "From a search review (2026-11-26): scores from embeddings, a synthetic keyword score and literal-title constants were mixed as if on one scale; the picker merged a second time with its own rule and embedded each query twice; keyword search saw only titles; settled ideas filled the top; search_ideas returned raw ideas (~5k tokens for 8); get_idea_context embedded the idea with the query prefix, repeated parents and ignored state; the FlexSearch index went stale on git pull. Done: backend/src/search.ts fuses title-verbatim (x2), BM25F (title 3, tags 2, description 1, status comment 1, word-prefix matches at 0.6) and embedding rankings by Reciprocal Rank Fusion (k=5), pins 8+ char id prefixes, demotes ideas settled for 30+ days (x0.8, includeSettled to turn off). The keyword corpus syncs from the ideas read per search, so it cannot go stale; FlexSearch and search-index.ts are gone. Vectors store a hash of their text; the backfill re-embeds changed text. MCP search_ideas returns compact rows (id, title, state, snippet, parent titles; verbose for raw), create_idea's review uses them plus the reason of settled ideas, get_idea_context's related ideas come from idea.related (stored neighbours minus self, parents, children, archived, with state). Picker calls idea.search once. Measured with pnpm --filter backend eval:search.",
+  "archived": false,
+  "color": "#2f336d",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "ccd6b576-fc66-4b76-bdf3-dc130d898037"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "implemented",
+    "comment": "Eval on this space (992 ideas, 150 deterministic cases per set, scripts/search-eval.ts), MRR / recall@5 before -> after: title 1.000/100% -> 1.000/100%; phrase from description 0.327/44% -> 0.657/87%; child title -> parent 0.263/39% -> 0.292/43%; stored neighbours answer the parent case at 0.280/44% in 1 ms without a model call. Live backend: 'zod error' now ranks 69043478 (phrase only in its description) 2nd. Tests: new src/search.test.ts (7: fields, identifiers, prefixes, staleness of corpus and embedding hash, id pin, verbatim title, settled demotion, snippets); backend search/embeddings/neighbours/server suites, mcp 76/76, IdeaSearchPicker spec 10/10, tsc clean in backend, mcp, frontend. pnpm check 24/25: the one failure is github-issues 'pages through large issue lists' timing out at 60 s under the parallel load; alone it passes in 57 s, and its import path (storeNewIdea/connectIdeasInternal) only lost work here. Note: the first backfill after this re-embeds every idea once (old vectors have no text hash). MCP needs /mcp reconnect.",
+    "date": 1795715902707
+  },
+  "intrinsicValue": 0,
+  "cost": 2,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

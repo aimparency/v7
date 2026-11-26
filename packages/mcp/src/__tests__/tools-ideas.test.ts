@@ -144,8 +144,8 @@ test('MCP Tools - create_idea requires review and surfaces cancelled context', a
   assert.ok(
     payload.relatedIdeas.some((idea: any) =>
       idea.id === cancelled.id &&
-      idea.status.state === 'cancelled' &&
-      /contribution edges/.test(idea.status.comment)
+      idea.state === 'cancelled' &&
+      /contribution edges/.test(idea.comment)
     ),
     'cancelled ideas and their rationale are included in creation context',
   );

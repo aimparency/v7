@@ -8,7 +8,6 @@ vi.mock('../../trpc', () => ({
   trpc: {
     idea: {
       search: { query: vi.fn().mockResolvedValue([]) },
-      searchSemantic: { query: vi.fn().mockResolvedValue([]) },
       getMany: { query: vi.fn().mockResolvedValue([]) },
       list: { query: vi.fn().mockResolvedValue([]) }
     }

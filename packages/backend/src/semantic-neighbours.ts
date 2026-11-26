@@ -39,6 +39,11 @@ export async function getSemanticNeighbours(rawProjectPath: string): Promise<{ l
   return { links: index.links };
 }
 
+/** One idea's nearest ideas (at most NEAREST_NEIGHBOURS, nearest first); none without an embedding. */
+export function getNeighboursOf(rawProjectPath: string, ideaId: string): { id: string, distance: number }[] {
+  return loadIndex(normalizeProjectPath(rawProjectPath)).lists.get(ideaId) ?? [];
+}
+
 // Vector writes of this process arrive here and update the lists in place.
 onVectorsChanged(applyChange);
 

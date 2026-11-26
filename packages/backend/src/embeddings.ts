@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { cosineSimilarity } from 'shared';
 import type { FeatureExtractionPipeline } from '@huggingface/transformers';
 import type { Idea } from 'shared';
@@ -83,8 +84,12 @@ export interface VectorStore {
   [ideaId: string]: number[];
 }
 
-// In-memory copy per project, loaded once from the cache database.
+// In-memory copy per project, loaded once from the cache database, with the
+// hash of the text each vector was made from.
 const vectorCache = new Map<string, VectorStore>();
+const textHashCache = new Map<string, Map<string, string>>();
+
+export const textHash = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 16);
 
 export type VectorChange = { projectPath: string, changed: Map<string, Float32Array>, removed: string[], version: number };
 const vectorListeners = new Set<(change: VectorChange) => void>();
@@ -100,35 +105,61 @@ export async function loadVectorStore(rawProjectPath: string): Promise<VectorSto
   const cached = vectorCache.get(projectPath);
   if (cached) return cached;
   const store: VectorStore = {};
-  const rows = getDb(projectPath).prepare('SELECT id, vector FROM vectors').all() as { id: string, vector: Buffer }[];
-  for (const { id, vector } of rows) store[id] = Array.from(decodeVector(vector));
+  const hashes = new Map<string, string>();
+  const rows = getDb(projectPath).prepare('SELECT id, vector, text_hash FROM vectors').all() as { id: string, vector: Buffer, text_hash: string | null }[];
+  for (const { id, vector, text_hash } of rows) {
+    store[id] = Array.from(decodeVector(vector));
+    if (text_hash) hashes.set(id, text_hash);
+  }
   vectorCache.set(projectPath, store);
+  textHashCache.set(projectPath, hashes);
   return store;
 }
+
+/** Whether the idea's stored vector is of the current model and its current text. */
+export async function hasCurrentEmbeddingFor(rawProjectPath: string, idea: Idea): Promise<boolean> {
+  const projectPath = normalizeProjectPath(rawProjectPath);
+  const store = await loadVectorStore(projectPath);
+  return hasCurrentEmbedding(store[idea.id]) && textHashCache.get(projectPath)!.get(idea.id) === textHash(embeddingTextForIdea(idea));
+}
+
+/** Embed an idea's current text, or null when the model fails. */
+export async function embedIdea(idea: Idea): Promise<EmbeddingEntry | null> {
+  const text = embeddingTextForIdea(idea);
+  const vector = await embed(text);
+  return vector && { ideaId: idea.id, vector, textHash: textHash(text) };
+}
+
+export type EmbeddingEntry = { ideaId: string, vector: number[], textHash?: string };
 
 export async function saveEmbedding(projectPath: string, ideaId: string, vector: number[]) {
   return saveEmbeddings(projectPath, [{ ideaId, vector }]);
 }
 
 /** Persist several vectors in one transaction (one row each). */
-export async function saveEmbeddings(rawProjectPath: string, entries: { ideaId: string, vector: number[] }[]) {
+export async function saveEmbeddings(rawProjectPath: string, entries: EmbeddingEntry[]) {
   const projectPath = normalizeProjectPath(rawProjectPath);
   if (entries.length === 0) return;
   const store = await loadVectorStore(projectPath);
+  const hashes = textHashCache.get(projectPath)!;
   const changed = new Map(entries.map(({ ideaId, vector }) => [ideaId, Float32Array.from(vector)]));
   let version: number;
   try {
     const db = getDb(projectPath);
-    const upsert = db.prepare('INSERT OR REPLACE INTO vectors (id, vector) VALUES (?, ?)');
+    const upsert = db.prepare('INSERT OR REPLACE INTO vectors (id, vector, text_hash) VALUES (?, ?, ?)');
     version = db.transaction(() => {
-      for (const [ideaId, vector] of changed) upsert.run(ideaId, encodeVector(vector));
+      for (const { ideaId, textHash } of entries) upsert.run(ideaId, encodeVector(changed.get(ideaId)!), textHash ?? null);
       return bumpVectorsVersion(db);
     })();
   } catch (error: any) {
     console.error('Error saving embedding:', error);
     return;
   }
-  for (const [ideaId, vector] of changed) store[ideaId] = Array.from(vector);
+  for (const { ideaId, textHash } of entries) {
+    store[ideaId] = Array.from(changed.get(ideaId)!);
+    if (textHash) hashes.set(ideaId, textHash);
+    else hashes.delete(ideaId);
+  }
   notify({ projectPath, changed, removed: [], version });
 }
 
@@ -142,6 +173,7 @@ export async function removeEmbedding(rawProjectPath: string, ideaId: string) {
     return bumpVectorsVersion(db);
   })();
   delete store[ideaId];
+  textHashCache.get(projectPath)!.delete(ideaId);
   notify({ projectPath, changed: new Map(), removed: [ideaId], version });
 }
 
@@ -175,6 +207,7 @@ export async function searchVectors(rawProjectPath: string, queryVector: number[
 export function invalidateVectorCache(rawProjectPath: string): void {
   const projectPath = normalizeProjectPath(rawProjectPath);
   vectorCache.delete(projectPath);
+  textHashCache.delete(projectPath);
 }
 
 export function hasCurrentEmbedding(value: unknown): value is number[] {

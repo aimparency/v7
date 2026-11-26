@@ -11,7 +11,6 @@ import { addNote, findNote, listNotes, mayAddNotes, MAX_NOTE_LENGTH, NOTE_KINDS,
 import { withinLimit } from '../rate-limit.js';
 import { getRandomRelativePosition, readIdea, writeIdea } from '../storage/ideas.js';
 import { readProjectMeta, writeProjectMeta } from '../storage/project.js';
-import { updateIdeaInIndex } from '../search.js';
 
 const RECENT_LIMIT = 50;
 
@@ -151,7 +150,6 @@ export const notesRouter = t.router({
       };
       const accepted = { ...idea, supportingRepos: [...(idea.supportingRepos ?? []).filter(other => other.repoId !== repoId), edge] };
       await writeIdea(bowman, accepted);
-      updateIdeaInIndex(bowman, accepted);
       await run(() => removeNote(space, offer.id, () => true));
       return { ideaId: idea.id };
     }),

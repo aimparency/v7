@@ -1,8 +1,8 @@
-import { calculateIdeaValues, childBrief, defaultIdeaCost, INITIAL_STATES, MAX_SEARCH_QUERY_CHARS, missionPathsToRoot } from "shared";
+import { calculateIdeaValues, childBrief, defaultIdeaCost, INITIAL_STATES, isSettledState, missionPathsToRoot } from "shared";
 import { IDEA_STATES_DESCRIPTION, SPACE_TOOL_PROPERTY } from "../constants.js";
 import type { BackendClient, BackendInputs } from "../client.js";
 import type { ToolDefinition } from "./types.js";
-import { formatIdea, formatIdeas, describeRepoEdges } from "./format.js";
+import { formatIdea, formatIdeas, describeRepoEdges, searchRow } from "./format.js";
 import { connectionInputSchema, normalizeConnectionInput, setsShares, toStoredConnection, type ConnectionInput } from "./connections.js";
 import { applyShares, describeSplits, SHARE_GUIDE, shareUpdate, splitsSection, validatePercent, type ShareRequest } from "./shares.js";
 import { createHash } from "crypto";
@@ -101,16 +101,8 @@ export async function ideaContext(trpcClient: BackendClient, projectPath: string
 
   const idea = ideaMap.get(ideaId) || await trpcClient.idea.get.query({ space: projectPath, ideaId });
 
-  const similarIdeas = await trpcClient.idea.searchSemantic.query({
-    space: projectPath,
-    // Text and the start of the description: a long description would exceed the search limit.
-    query: `${idea.text} ${idea.description || ''}`.trim().slice(0, MAX_SEARCH_QUERY_CHARS),
-    limit: 6 // Request 6, filter self
-  });
-  const semanticContext = similarIdeas
-    .filter((a) => a.id !== ideaId)
-    .slice(0, 5)
-    .map((a) => ({ id: a.id, text: a.text, description: a.description }));
+  // Nearest by stored embedding, without the parents and children listed below.
+  const related = await trpcClient.idea.related.query({ space: projectPath, ideaId, limit: 5 });
 
   // Immediate parents (an idea may have several) and children
   const parentContext = (idea.supportedIdeas || [])
@@ -132,7 +124,7 @@ export async function ideaContext(trpcClient: BackendClient, projectPath: string
     path_to_root: pathToRoot,
     paths_to_root: pathsToRoot,
     paths_to_root_truncated: truncated,
-    semantic_context: semanticContext,
+    related,
     parents: parentContext,
     children: childContext,
     supporting_repos: repoCarrier.supportingRepos
@@ -169,7 +161,7 @@ export const ideaTools: ToolDefinition[] = [
   },
   {
     name: "get_idea_context",
-    description: "Orient before acting: returns the idea, the 10 strongest root-first mission paths (paths_to_root, ids and titles), the highest-value path with descriptions (path_to_root), related ideas, immediate parents, and children (open ones in full, settled ones as id, title and state). Cyclic/non-root branches are excluded and truncation is reported.",
+    description: "Orient before acting: returns the idea, the 10 strongest root-first mission paths (paths_to_root, ids and titles), the highest-value path with descriptions (path_to_root), related ideas (nearest in meaning, with state; parents and children left out), immediate parents, and children (open ones in full, settled ones as id, title and state). Cyclic/non-root branches are excluded and truncation is reported.",
     inputSchema: {
       type: "object",
       properties: {
@@ -187,7 +179,7 @@ export const ideaTools: ToolDefinition[] = [
   },
   {
     name: "search_ideas",
-    description: "Search ideas by text/status. Empty query = most recently updated. Search before creating a new idea to avoid duplicates.",
+    description: "Search ideas by words, exact identifiers or meaning (title, tags, description and status comment; an 8+ character id prefix comes first). Long-settled ideas rank below open ones unless includeSettled. Returns compact rows (id, title, state, snippet where the query matched, parent titles); verbose returns the full ideas. Empty query = most recently updated. Search before creating a new idea to avoid duplicates.",
     inputSchema: {
       type: "object",
       properties: {
@@ -196,7 +188,9 @@ export const ideaTools: ToolDefinition[] = [
         status: { type: ["string", "array"], items: { type: "string" } },
         phaseId: { type: "string" },
         archived: { type: "boolean" },
-        limit: { type: "number" },
+        includeSettled: { type: "boolean", description: "Rank implemented/cancelled/failed ideas like open ones" },
+        verbose: { type: "boolean", description: "Full raw ideas instead of compact rows" },
+        limit: { type: "number", description: "Default 10" },
         offset: { type: "number" }
       },
       required: ["space", "query"],
@@ -208,14 +202,15 @@ export const ideaTools: ToolDefinition[] = [
         status: args.status as string | string[] | undefined,
         phaseId: args.phaseId as string | undefined,
         archived: args.archived as boolean | undefined,
-        limit: args.limit as number | undefined,
+        includeSettled: args.includeSettled as boolean | undefined,
+        limit: (args.limit as number | undefined) ?? 10,
         offset: args.offset as number | undefined,
       });
       return {
         content: [
           {
             type: "text",
-            text: JSON.stringify(formatIdeas(ideas), null, 2),
+            text: JSON.stringify(args.verbose ? formatIdeas(ideas) : ideas.map(searchRow), null, 2),
           },
         ],
       };
@@ -223,7 +218,7 @@ export const ideaTools: ToolDefinition[] = [
   },
   {
     name: "search_ideas_semantic",
-    description: "Search ideas by semantic similarity (embedding-based). Requires build_search_index to have run. Useful for finding duplicates.",
+    description: "Search ideas by meaning alone (embedding similarity, no keywords), with the cosine similarity as score. Useful for finding duplicates; search_ideas already includes meaning for everything else.",
     inputSchema: {
       type: "object",
       properties: {
@@ -244,7 +239,7 @@ export const ideaTools: ToolDefinition[] = [
         limit: args.limit as number | undefined,
       });
       return {
-        content: [{ type: "text", text: JSON.stringify(results.map(formatIdea), null, 2) }],
+        content: [{ type: "text", text: JSON.stringify(results.map((idea) => ({ ...searchRow(idea), score: Math.round(idea.score! * 1000) / 1000 })), null, 2) }],
       };
     },
   },
@@ -295,6 +290,7 @@ export const ideaTools: ToolDefinition[] = [
             space: args.space as string,
             query: args.text as string,
             limit: 8,
+            includeSettled: true, // a cancelled twin is exactly what the review should surface
           }),
           trpcClient.project.getMeta.query({ space: args.space as string }).catch(() => null),
           describeSplits(trpcClient, args.space as string, parents.map((parent) => parent.ideaId)),
@@ -319,12 +315,10 @@ export const ideaTools: ToolDefinition[] = [
                 ? `${parentSplits}\n\nHow much of each parent does the new idea carry next to these? Pass share on its supportedIdeas entry. ${SHARE_GUIDE}`
                 : undefined,
               relatedIdeas: related.map((idea) => ({
-                id: idea.id,
-                text: idea.text,
-                description: idea.description,
-                status: idea.status,
+                ...searchRow(idea),
+                // Why it was settled: a cancelled twin's reason is the point of the review.
+                ...(isSettledState(idea.status.state) && idea.status.comment ? { comment: idea.status.comment } : {}),
                 cost: idea.cost,
-                score: idea.score,
               })),
             }, null, 2),
           }],

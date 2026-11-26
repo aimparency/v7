@@ -188,37 +188,14 @@ const performSearch = async (query: string) => {
   searchError.value = null
 
   try {
-    const [keywordResults, semanticResults] = await Promise.all([
-      trpc.idea.search.query({
-        space: projectStore.projectPath,
-        query,
-        limit: props.resultLimit,
-        status: selectedStatuses.value.length > 0 ? selectedStatuses.value : undefined,
-        archived: includeArchived.value
-      }),
-      trpc.idea.searchSemantic.query({
-        space: projectStore.projectPath,
-        query,
-        limit: props.resultLimit * 3,
-        status: selectedStatuses.value.length > 0 ? selectedStatuses.value : undefined
-      })
-    ])
-
-    const combined = new Map<string, SearchIdeaResult>()
-    semanticResults.forEach(result => combined.set(result.id, { ...result }))
-    keywordResults.forEach(result => {
-      const existing = combined.get(result.id)
-      if (existing) {
-        existing.score = Math.max(existing.score || 0, result.score || 0) + 0.2
-        if (result.idMatch) existing.idMatch = result.idMatch
-      } else {
-        combined.set(result.id, { ...result })
-      }
+    // The backend fuses keyword, title and embedding rankings into one order.
+    searchResults.value = await trpc.idea.search.query({
+      space: projectStore.projectPath,
+      query,
+      limit: props.resultLimit,
+      status: selectedStatuses.value.length > 0 ? selectedStatuses.value : undefined,
+      archived: includeArchived.value
     })
-
-    searchResults.value = Array.from(combined.values())
-      .sort((a, b) => (b.score || 0) - (a.score || 0))
-      .slice(0, props.resultLimit)
   } catch (error: any) {
     console.error('Idea search failed:', error)
     searchResults.value = []

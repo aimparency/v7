@@ -1,10 +1,11 @@
 import type { Idea } from 'shared';
-import { embeddingTextForIdea, generateEmbedding, hasCurrentEmbedding, loadVectorStore, saveEmbeddings } from './embeddings.js';
+import { embedIdea, hasCurrentEmbeddingFor, saveEmbeddings, type EmbeddingEntry } from './embeddings.js';
 import { normalizeProjectPath } from './project-path.js';
 import { listIdeas } from './storage/ideas.js';
 
-// Embeds every idea without a current embedding: new ones, and leftovers of
-// an older embedder (another dimension), which semantic search and the
+// Embeds every idea without a current embedding: new ones, ones whose text
+// changed outside the backend (git pull, direct edits), and leftovers of an
+// older embedder (another dimension), which semantic search and the
 // autolayout's similarity pull ignore.
 
 // One cache transaction (and one neighbour update) per batch, not per idea.
@@ -34,8 +35,9 @@ export function backfillEmbeddings(rawProjectPath: string): Promise<void> {
 }
 
 async function run(projectPath: string) {
-  const [ideas, vectorStore] = await Promise.all([listIdeas(projectPath), loadVectorStore(projectPath)]);
-  const ideasToEmbed = ideas.filter((idea: Idea) => !hasCurrentEmbedding(vectorStore[idea.id]));
+  const ideas = await listIdeas(projectPath);
+  const ideasToEmbed: Idea[] = [];
+  for (const idea of ideas) if (!(await hasCurrentEmbeddingFor(projectPath, idea))) ideasToEmbed.push(idea);
   if (ideasToEmbed.length === 0) {
     console.log(`Embeddings up to date (checked ${ideas.length} ideas).`);
     return;
@@ -44,11 +46,11 @@ async function run(projectPath: string) {
   // This backfill runs while the user is already working. Flush in batches
   // and yield between ideas so queued requests - e.g. creating an idea - are
   // not stuck behind the loop.
-  let pending: { ideaId: string, vector: number[] }[] = [];
+  let pending: EmbeddingEntry[] = [];
   for (const idea of ideasToEmbed) {
     const startedAt = Date.now();
-    const vector = await generateEmbedding(embeddingTextForIdea(idea));
-    if (vector) pending.push({ ideaId: idea.id, vector });
+    const entry = await embedIdea(idea);
+    if (entry) pending.push(entry);
     if (pending.length >= FLUSH_SIZE) {
       await saveEmbeddings(projectPath, pending);
       pending = [];

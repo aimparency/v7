@@ -41,7 +41,7 @@ export const spaceHealthTools: ToolDefinition[] = [
   },
   {
     name: "build_search_index",
-    description: "Rebuild the text search index and queue background embedding generation for semantic search.",
+    description: "Queue background embedding generation for ideas without a current embedding (new, or text changed outside the backend). Keyword search needs no index.",
     inputSchema: {
       type: "object",
       properties: { space: SPACE_TOOL_PROPERTY },

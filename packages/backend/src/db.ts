@@ -57,6 +57,12 @@ export function getDb(rawProjectPath: string): Database.Database {
     );
   `);
   
+  // The hash of the text each vector was made from: the backfill re-embeds an
+  // idea whose text changed outside the backend (git pull, direct file edits).
+  if (!(db.pragma('table_info(vectors)') as { name: string }[]).some(column => column.name === 'text_hash')) {
+    db.exec('ALTER TABLE vectors ADD COLUMN text_hash TEXT');
+  }
+
   // Migration: Add priority column if missing
   try {
       db.prepare('SELECT priority FROM idea_values LIMIT 1').get();

@@ -1,4 +1,4 @@
-import type { Idea, RepoConnection } from "shared";
+import type { Idea, RepoConnection, SearchIdeaResult } from "shared";
 import type { BackendClient } from "../client.js";
 
 // Compact idea JSON for agents: no space layout positions, no empty arrays.
@@ -17,6 +17,18 @@ export function formatIdea(idea: Partial<Idea>) {
 
 export function formatIdeas(ideas: Partial<Idea>[]) {
   return ideas.map(formatIdea);
+}
+
+// A search hit as one compact row: enough to recognise and place the idea,
+// about a tenth of the raw idea. get_idea / get_idea_context give the rest.
+export function searchRow(idea: SearchIdeaResult) {
+  return {
+    id: idea.id,
+    text: idea.text,
+    state: idea.status.state,
+    ...(idea.snippet ? { snippet: idea.snippet } : {}),
+    ...(idea.parentTitles?.length ? { parents: idea.parentTitles } : {}),
+  };
 }
 
 // A repo edge as stored, or as described below (with name and health).

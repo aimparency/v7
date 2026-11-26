@@ -5,8 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { Idea, Phase, ProjectMeta } from 'shared';
 import { IdeaSchema, PhaseSchema, ProjectMetaSchema, describeSchemaError } from 'shared';
 import { assertWritableBowman } from 'shared/bowman-migration';
-import { addIdeaToIndex, addPhaseToIndex, removeIdeaFromIndex, removePhaseFromIndex } from '../search.js';
-import { embeddingTextForIdea, generateEmbedding, removeEmbedding, saveEmbedding } from '../embeddings.js';
+import { embedIdea, removeEmbedding, saveEmbeddings } from '../embeddings.js';
 import { t, delayedProcedure } from '../trpc.js';
 import { emitChange } from '../change-events.js';
 import { normalizeProjectPath } from '../project-path.js';
@@ -62,12 +61,7 @@ const applyChange = async (projectPath: string, change: EntityChange, current: u
   if (change.target === null) {
     await assertWritableBowman(projectPath);
     for (const file of entityFiles(projectPath, change)) await fs.remove(file);
-    if (change.type === 'idea') {
-      removeIdeaFromIndex(projectPath, change.id);
-      if (process.env.NODE_ENV !== 'test') await removeEmbedding(projectPath, change.id);
-    } else {
-      removePhaseFromIndex(projectPath, change.id);
-    }
+    if (change.type === 'idea' && process.env.NODE_ENV !== 'test') await removeEmbedding(projectPath, change.id);
     emitChange({ type: change.type, id: change.id, projectPath, deleted: true, previous: current });
     return;
   }
@@ -75,18 +69,14 @@ const applyChange = async (projectPath: string, change: EntityChange, current: u
   if (change.type === 'idea') {
     const idea = change.target as Idea;
     await writeIdea(projectPath, idea);
-    removeIdeaFromIndex(projectPath, idea.id);
-    addIdeaToIndex(projectPath, idea);
     if (process.env.NODE_ENV !== 'test') {
-      generateEmbedding(embeddingTextForIdea(idea)).then((vector) => {
-        if (vector) saveEmbedding(projectPath, idea.id, vector);
+      embedIdea(idea).then((entry) => {
+        if (entry) saveEmbeddings(projectPath, [entry]);
       });
     }
   } else {
     const phase = change.target as Phase;
     await writePhase(projectPath, phase);
-    removePhaseFromIndex(projectPath, phase.id);
-    addPhaseToIndex(projectPath, phase);
   }
 };
 

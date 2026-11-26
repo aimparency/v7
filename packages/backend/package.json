@@ -19,7 +19,8 @@
     "test": "NODE_ENV=test vitest run",
     "test:watch": "NODE_ENV=test vitest",
     "typecheck": "tsc --noEmit",
-    "warm:model": "tsx scripts/warm-embedding-model.ts"
+    "warm:model": "tsx scripts/warm-embedding-model.ts",
+    "eval:search": "tsx scripts/search-eval.ts"
   },
   "keywords": [
     "aimparency",
@@ -44,7 +45,6 @@
     "@trpc/server": "^11.7.2",
     "ai": "^6.0.219",
     "better-sqlite3": "^12.5.0",
-    "flexsearch": "^0.8.212",
     "fs-extra": "^11.3.2",
     "fuse.js": "^7.1.0",
     "shared": "workspace:*",

@@ -4,7 +4,6 @@ import path from 'path';
 import fs from 'fs-extra';
 import { createHash } from 'node:crypto';
 import { DEFAULT_IDEA_COST, IdeaProposalSchema, INITIAL_STATES, MAX_SEARCH_QUERY_CHARS, defaultIdeaCost, flattenIdeaProposal, type Idea, type IdeaProposal, type SearchIdeaResult } from 'shared';
-import { embeddingTextForIdea } from '../embeddings.js';
 import { defaultIdeaColor } from '../idea-color.js';
 import { hasAccounts } from 'shared/server-config';
 import { getIdeaCommitEvidence, getIdeaContributors, getIdeaStatusHistory, getCommitDiff } from '../git-evidence.js';
@@ -18,9 +17,9 @@ import { deleteIdeas, detachIdea, disconnectIdeas } from '../storage/idea-remova
 import { commitIdeaToPhase, removeIdeaFromPhase } from '../storage/commitments.js';
 import { moveIdea } from '../storage/idea-move.js';
 import { normalizeProjectPath } from '../project-path.js';
-import { addIdeaToIndex, updateIdeaInIndex, removeIdeaFromIndex, searchIdeas } from '../search.js';
-import { generateEmbedding, generateQueryEmbedding, saveEmbedding, removeEmbedding, searchVectors } from '../embeddings.js';
-import { ensureSearchIndex } from '../search-index.js';
+import { embedIdea, removeEmbedding, saveEmbeddings } from '../embeddings.js';
+import { searchIdeasRanked, semanticRanking, withSnippets } from '../search.js';
+import { getNeighboursOf } from '../semantic-neighbours.js';
 import { generateIdeaProposal } from '../idea-proposal-generator.js';
 import { spaceAddress } from '../spaces/address.js';
 
@@ -53,10 +52,9 @@ type NewIdeaInput = z.infer<typeof newIdeaInputSchema>;
 // Fire-and-forget: the model can take seconds; the write must not wait for it.
 const refreshEmbeddingInBackground = (projectPath: string, idea: Idea) => {
   if (process.env.NODE_ENV === 'test' || !idea.text) return;
-  generateEmbedding(embeddingTextForIdea(idea))
-    .then(async vector => {
-      if (!vector) return;
-      await saveEmbedding(projectPath, idea.id, vector);
+  embedIdea(idea)
+    .then(async entry => {
+      if (entry) await saveEmbeddings(projectPath, [entry]);
     })
     .catch(error => console.warn(`Embedding refresh failed for idea ${idea.id}:`, error));
 };
@@ -112,7 +110,6 @@ async function storeNewIdea(
     color: await resolveCreationColor(projectPath, input.color, options.colorParentId)
   };
   await writeIdea(projectPath, idea);
-  addIdeaToIndex(projectPath, idea);
   refreshEmbeddingInBackground(projectPath, idea);
   return idea;
 }
@@ -484,7 +481,6 @@ export const ideaRouter = t.router({
           color: defaultIdeaColor()
         };
         await writeIdea(input.space, idea);
-        addIdeaToIndex(input.space, idea);
       });
 
       const rootIdeaId = durableId(proposal.root.proposalId);
@@ -689,7 +685,6 @@ export const ideaRouter = t.router({
       };
 
       await writeIdea(input.space, updatedIdea);
-      updateIdeaInIndex(input.space, updatedIdea);
       refreshEmbeddingInBackground(input.space, updatedIdea);
 
       return updatedIdea;
@@ -859,7 +854,6 @@ export const ideaRouter = t.router({
         : [...existing, edge];
       const updatedIdea = { ...idea, supportingRepos };
       await writeIdea(input.space, updatedIdea);
-      updateIdeaInIndex(input.space, updatedIdea);
       return updatedIdea;
     }),
 
@@ -874,7 +868,6 @@ export const ideaRouter = t.router({
       const supportingRepos = (idea.supportingRepos ?? []).filter((r) => r.repoId !== input.repoId);
       const updatedIdea = { ...idea, supportingRepos };
       await writeIdea(input.space, updatedIdea);
-      updateIdeaInIndex(input.space, updatedIdea);
       return updatedIdea;
     }),
 
@@ -933,6 +926,7 @@ export const ideaRouter = t.router({
       return idea;
     }),
 
+  // One ranking for every caller (picker, MCP, agents): see search.ts.
   search: delayedProcedure
     .input(z.object({
       space: spaceAddress,
@@ -941,102 +935,38 @@ export const ideaRouter = t.router({
       phaseId: z.string().uuid().optional(),
       limit: z.number().optional(),
       offset: z.number().optional(),
-      archived: z.boolean().optional()
+      archived: z.boolean().optional(),
+      // Rank long-settled ideas (implemented, cancelled, ...) like open ones.
+      includeSettled: z.boolean().optional()
     }))
     .query(async ({ input }) => {
       const projectPath = normalizeProjectPath(input.space);
-      await ensureSearchIndex(projectPath);
       const allIdeas = await listIdeas(projectPath, input.archived);
-      console.log(`[Search] Query: "${input.query}" | Total Ideas: ${allIdeas.length} | Archived: ${input.archived}`);
 
-      let results: SearchIdeaResult[] = [];
-
-      if (input.query && input.query.trim().length > 0) {
-        // 1. Text Search (FlexSearch)
-        const textPromise = searchIdeas(projectPath, input.query, allIdeas);
-
-        // 2. Semantic Search (Embeddings)
-        const vectorPromise = (async () => {
-           try {
-               const queryVector = await generateQueryEmbedding(input.query);
-               if (!queryVector) return [];
-               return await searchVectors(projectPath, queryVector, 20);
-           } catch (e) {
-               return [];
-           }
-        })();
-
-        const [textResults, vectorCandidates] = await Promise.all([textPromise, vectorPromise]);
-
-        // Merge results
-        const resultMap = new Map<string, SearchIdeaResult>();
-
-        // Add Semantic Candidates
-        for (const cand of vectorCandidates) {
-            const idea = allIdeas.find((a: Idea) => a.id === cand.id);
-            if (idea) {
-                resultMap.set(idea.id, { ...idea, score: cand.score });
-            }
-        }
-
-        // Add/Boost Text Results
-        for (const r of textResults) {
-            if (resultMap.has(r.id)) {
-                const existing = resultMap.get(r.id)!;
-                r.score = Math.max(r.score || 0, existing.score || 0) * 1.1;
-                if (r.idMatch) existing.idMatch = r.idMatch;
-            }
-            resultMap.set(r.id, r);
-        }
-
-        // Literal title matches always outrank fuzzy/semantic ones: the embedder is
-        // English-only, so for other languages a verbatim hit is the strongest signal.
-        const lowerQuery = input.query.trim().toLowerCase();
-        for (const idea of allIdeas) {
-            const position = idea.text.toLowerCase().indexOf(lowerQuery);
-            if (position === -1) continue;
-            const literalScore = position === 0 ? 1.5 : 1.3;
-            const existing = resultMap.get(idea.id);
-            if (existing) {
-                existing.score = Math.max(existing.score || 0, literalScore);
-            } else {
-                resultMap.set(idea.id, { ...idea, score: literalScore });
-            }
-        }
-
-        results = Array.from(resultMap.values());
+      let results: SearchIdeaResult[];
+      if (input.query.trim()) {
+        results = await searchIdeasRanked(projectPath, input.query, allIdeas, { archived: input.archived, includeSettled: input.includeSettled });
       } else {
-        // No query provided: start with all ideas, scored by their recency
-        const now = Date.now();
-        results = allIdeas.map((idea: Idea) => ({ 
-          ...idea, 
-          score: idea.status?.date ? Math.max(0, 1 - (now - idea.status.date) / (365 * 24 * 60 * 60 * 1000)) : 0
-        }));
+        // No query: most recently changed first.
+        results = allIdeas.map(idea => ({ ...idea, score: idea.status.date ?? 0 }));
+        results.sort((a, b) => b.score! - a.score!);
       }
 
       if (input.status) {
         const statuses = Array.isArray(input.status) ? input.status : [input.status];
-        results = results.filter((idea: SearchIdeaResult) => statuses.includes(idea.status.state));
+        results = results.filter(idea => statuses.includes(idea.status.state));
       }
-
       if (input.phaseId) {
-        results = results.filter((idea: SearchIdeaResult) => idea.committedIn.includes(input.phaseId!));
+        results = results.filter(idea => idea.committedIn.includes(input.phaseId!));
       }
-
-      // Sort by score (descending) before pagination
-      results.sort((a, b) => (b.score || 0) - (a.score || 0));
-
-      // Pagination
-      if (input.offset !== undefined) {
-        results = results.slice(input.offset);
-      }
-      if (input.limit !== undefined) {
-        results = results.slice(0, input.limit);
-      }
-
-      return results;
+      const offset = input.offset ?? 0;
+      results = results.slice(offset, input.limit === undefined ? undefined : offset + input.limit);
+      const byId = new Map(allIdeas.map(idea => [idea.id, idea]));
+      for (const result of results) result.parentTitles = result.supportedIdeas.flatMap(id => byId.get(id)?.text ?? []);
+      return input.query.trim() ? withSnippets(results, input.query) : results;
     }),
 
+  // Embedding similarity alone (no keywords), e.g. to find near-duplicates.
   searchSemantic: delayedProcedure
     .input(z.object({
       space: spaceAddress,
@@ -1046,36 +976,34 @@ export const ideaRouter = t.router({
       phaseId: z.string().uuid().optional()
     }))
     .query(async ({ input }) => {
-      await ensureSearchIndex(input.space);
-      const queryVector = await generateQueryEmbedding(input.query);
-      if (!queryVector) return [];
+      const statuses = input.status === undefined ? undefined : [input.status].flat();
+      const candidates = (await listIdeas(input.space)).filter(idea =>
+        (!statuses || statuses.includes(idea.status.state)) && (!input.phaseId || idea.committedIn.includes(input.phaseId)));
+      const byId = new Map(candidates.map(idea => [idea.id, idea]));
+      const hits = await semanticRanking(input.space, input.query, byId, input.limit ?? 10);
+      return hits.map(hit => ({ ...byId.get(hit.id)!, score: hit.score }));
+    }),
 
-      // Increase limit to account for potential filtering
-      const fetchLimit = (input.limit || 10) * 3;
-      const vectorResults = await searchVectors(input.space, queryVector, fetchLimit);
-
-      const results = [];
-      for (const res of vectorResults) {
-          try {
-              const idea = await readIdea(input.space, res.id);
-
-              let match = true;
-              if (input.status) {
-                  const statuses = Array.isArray(input.status) ? input.status : [input.status];
-                  if (!statuses.includes(idea.status.state)) match = false;
-              }
-              if (match && input.phaseId) {
-                  if (!idea.committedIn.includes(input.phaseId)) match = false;
-              }
-
-              if (match) {
-                  results.push({ ...idea, score: res.score });
-              }
-          } catch (e) {
-              // Ignore missing ideas
-          }
-      }
-      return results.slice(0, input.limit || 10);
+  // The ideas nearest in meaning to one idea (stored embedding neighbours, no
+  // model call), without the idea's own parents and children.
+  related: delayedProcedure
+    .input(z.object({
+      space: spaceAddress,
+      ideaId: z.string().uuid(),
+      limit: z.number().int().positive().optional()
+    }))
+    .query(async ({ input }) => {
+      const allIdeas = await listIdeas(input.space);
+      const byId = new Map(allIdeas.map(idea => [idea.id, idea]));
+      const idea = byId.get(input.ideaId);
+      if (!idea) return [];
+      const linked = new Set([idea.id, ...idea.supportedIdeas, ...idea.supportingConnections.map(connection => connection.ideaId)]);
+      return getNeighboursOf(input.space, idea.id)
+        .flatMap(({ id, distance }) => {
+          const neighbour = byId.get(id);
+          return neighbour && !linked.has(id) ? [{ id, text: neighbour.text, status: neighbour.status.state, similarity: Math.round((1 - distance) * 1000) / 1000 }] : [];
+        })
+        .slice(0, input.limit ?? 5);
     }),
 
   // Merge source idea B into target idea A:
@@ -1148,8 +1076,7 @@ export const ideaRouter = t.router({
         for (const task of tasks) {
           const idea = importedIdeas.get(specTaskMarker(relative, task.key));
           if (!idea || idea.archived || !progress.includes(idea.status.state) || progress.indexOf(task.state) <= progress.indexOf(idea.status.state)) continue;
-          const updated = await updateIdea(input.space, idea.id, (current) => ({ ...current, status: { state: task.state, comment: `Checked in ${relative} (spec import).`, date: Date.now() } }));
-          if (updated) updateIdeaInIndex(normalizeProjectPath(input.space), updated);
+          await updateIdea(input.space, idea.id, (current) => ({ ...current, status: { state: task.state, comment: `Checked in ${relative} (spec import).`, date: Date.now() } }));
           advanced++;
         }
         const parentText = `Spec tasks: ${path.basename(path.dirname(file))}`;
@@ -1309,8 +1236,6 @@ export const ideaRouter = t.router({
       // Write both
       await writeIdea(projectPath, target);
       await writeIdea(projectPath, source); // writeIdea moves to archived-ideas/ automatically
-      updateIdeaInIndex(projectPath, target);
-      removeIdeaFromIndex(projectPath, sourceId);
 
       // Merging changes the source's lifecycle and identity in every
       // environment. Skipping this in test-mode also affects real MCP

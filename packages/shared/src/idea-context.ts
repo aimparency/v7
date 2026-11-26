@@ -2,6 +2,11 @@ import type { Idea } from './types.js';
 
 const SETTLED = new Set(['implemented', 'cancelled', 'failed', 'archived']);
 
+/** Done one way or another: implemented, cancelled, failed or archived. */
+export function isSettledState(state: string): boolean {
+  return SETTLED.has(state);
+}
+
 export type ChildBrief = { id: string; text: string; status: string; description?: string };
 
 /**
@@ -12,7 +17,7 @@ export type ChildBrief = { id: string; text: string; status: string; description
  */
 export function childBrief(idea: Pick<Idea, 'id' | 'text' | 'description' | 'status'>): ChildBrief {
   const status = idea.status.state;
-  return SETTLED.has(status)
+  return isSettledState(status)
     ? { id: idea.id, text: idea.text, status }
     : { id: idea.id, text: idea.text, status, description: idea.description };
 }

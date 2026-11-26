@@ -172,6 +172,12 @@ export type SearchIdeaResult = Idea & {
   idMatch?: {
     prefix: string;
   };
+  // Which rankings found it: 'id', 'title', 'keyword', 'semantic'.
+  matchedBy?: string[];
+  // Where the query occurs outside the title, else the description's start.
+  snippet?: string;
+  // Titles of the idea's parents, to place it without another lookup.
+  parentTitles?: string[];
 };
 
 // Zod issues as one readable line ("cost: Too small: expected number to be >0").

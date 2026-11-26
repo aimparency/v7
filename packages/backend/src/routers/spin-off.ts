@@ -5,7 +5,6 @@ import { planSpinOff, computeSpinOff, remapSpinOffCollisions } from 'shared';
 import { t, delayedProcedure } from '../trpc.js';
 import { normalizeProjectPath } from '../project-path.js';
 import { bowmanExists, completeDirectoryPath, resolveBowmanPath } from '../path-completion.js';
-import { addIdeaToIndex, updateIdeaInIndex } from '../search.js';
 import { deleteIdeaCompletely, listIdeas, writeIdea } from '../storage/ideas.js';
 import { ensureProjectStructure, readProjectMeta, writeProjectMeta } from '../storage/project.js';
 import { cleanupCommitments } from '../storage/commitments.js';
@@ -109,7 +108,6 @@ export const spinOffRouter = t.router({
       }
       for (const idea of ideasToWrite) {
         await writeIdea(target, idea);
-        addIdeaToIndex(target, idea);
       }
       if (!integrateIntoExisting) await addSpinOff(toProjectRoot(target), name);
 
@@ -119,7 +117,6 @@ export const spinOffRouter = t.router({
       if (input.removeFromSource) {
         for (const idea of sourceIdeasToRewrite) {
           await writeIdea(source, idea);
-          updateIdeaInIndex(source, idea);
         }
         for (const id of sourceIdeaIdsToDelete) {
           await deleteIdeaCompletely(source, id);

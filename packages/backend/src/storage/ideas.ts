@@ -5,7 +5,6 @@ import type { Idea } from 'shared';
 import { assertWritableBowman } from 'shared/bowman-migration';
 import { normalizeProjectPath } from '../project-path.js';
 import { emitChange } from '../change-events.js';
-import { removeIdeaFromIndex } from '../search.js';
 import { removeEmbedding } from '../embeddings.js';
 import { entityFile, readJsonOrNull, withFileLock, writeJsonAtomic } from './json.js';
 import { ensureProjectStructure, migrateProject } from './project.js';
@@ -294,7 +293,6 @@ export async function deleteIdeaCompletely(rawProjectPath: string, ideaId: strin
     previous ??= await readJsonOrNull(ideaPath);
     await fs.remove(ideaPath);
   }
-  removeIdeaFromIndex(projectPath, ideaId);
   await removeEmbedding(projectPath, ideaId);
   emitChange({ type: 'idea', id: ideaId, projectPath, deleted: true, previous });
 }

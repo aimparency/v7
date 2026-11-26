@@ -11,8 +11,7 @@ import { readProjectMeta, updateProjectMeta } from '../storage/project.js';
 import { normalizeProjectPath } from '../project-path.js';
 import { entityFile } from '../storage/json.js';
 import { cleanupCommitments } from '../storage/commitments.js';
-import { addPhaseToIndex, updatePhaseInIndex, removePhaseFromIndex, searchPhases } from '../search.js';
-import { ensureSearchIndex } from '../search-index.js';
+import { searchPhases } from '../search.js';
 import { hasAccounts } from 'shared/server-config';
 import { spaceAddress } from '../spaces/address.js';
 
@@ -69,7 +68,6 @@ export const phaseRouter = t.router({
         updated.splice(input.phase.order ?? updated.length, 0, phaseId);
         return updated;
       });
-      addPhaseToIndex(input.space, phase);
       return { id: phaseId };
     }),
 
@@ -137,7 +135,6 @@ export const phaseRouter = t.router({
         ...(newParentId !== undefined ? { parent: newParentId } : {}),
         ...(input.phase.commitments !== undefined ? { commitments: input.phase.commitments } : {})
       })))!;
-      updatePhaseInIndex(input.space, updatedPhase);
       return updatedPhase;
     }),
 
@@ -188,8 +185,6 @@ export const phaseRouter = t.router({
       await fs.remove(phasePath);
 
       await cleanupCommitments(input.space, input.phaseId);
-
-      removePhaseFromIndex(input.space, input.phaseId);
       emitChange({ type: 'phase', id: input.phaseId, projectPath: input.space, deleted: true, previous });
       return { success: true };
     }),
@@ -204,7 +199,6 @@ export const phaseRouter = t.router({
       placingPhaseId: z.string().uuid().optional()
     }))
     .query(async ({ input }) => {
-      await ensureSearchIndex(input.space);
       const allPhases = await listPhases(input.space);
       const phasesById = new Map(allPhases.map((phase) => [phase.id, phase]));
       const { placingPhaseId } = input;
