@@ -54,5 +54,6 @@
   "selfWeight": 22.950000000000003,
   "duration": 1,
   "costVariance": 0,
-  "valueVariance": 0
+  "valueVariance": 0,
+  "realizedCostUsd": 0.074328
 }
