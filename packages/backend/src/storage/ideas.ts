@@ -6,6 +6,7 @@ import { assertWritableBowman } from 'shared/bowman-migration';
 import { normalizeProjectPath } from '../project-path.js';
 import { emitChange } from '../change-events.js';
 import { removeEmbedding } from '../embeddings.js';
+import { markFileChanged, readDirectoryCached } from './directory-cache.js';
 import { entityFile, readJsonOrNull, withFileLock, writeJsonAtomic } from './json.js';
 import { ensureProjectStructure, migrateProject } from './project.js';
 
@@ -33,10 +34,12 @@ export async function writeIdea(rawProjectPath: string, idea: Idea): Promise<voi
   // Raw prior content rides along on the change event (undo history).
   const previous = (await readJsonOrNull(ideaPath)) ?? (await readJsonOrNull(oldPath));
   await writeJsonAtomic(ideaPath, ideaToSave);
-  
+  markFileChanged(ideaPath);
+
   // Clean up if it was in the other location
   if (await fs.pathExists(oldPath)) {
     await fs.remove(oldPath);
+    markFileChanged(oldPath);
   }
 
   emitChange({ type: 'idea', id: idea.id, projectPath, entity: ideaToSave, previous });
@@ -165,9 +168,10 @@ export type UnreadableIdea = {
   supportingIdeaIds: string[];
 };
 
-// Reads every idea file of the given directories once: the ideas that load,
-// and the files that fail to (e.g. a value an older schema allowed, or edited
-// outside the backend), with whatever the raw file still says.
+// Every idea of the given directories: the ideas that load, and the files that
+// fail to (e.g. a value an older schema allowed, or edited outside the
+// backend), with whatever the raw file still says. Only files changed since
+// the last call are read again (directory-cache.ts).
 // `onProgress` hears about every 2% of the files and always about the last one.
 export async function scanIdeaFiles(
   rawProjectPath: string,
@@ -179,33 +183,44 @@ export async function scanIdeaFiles(
   const ideas: Idea[] = [];
   const unreadable: UnreadableIdea[] = [];
   for (const dirName of dirNames) {
-    const dir = path.join(projectPath, dirName);
-    if (!(await fs.pathExists(dir))) continue;
-    const files = (await fs.readdir(dir)).filter((name) => name.endsWith('.json'));
-    const reportEvery = Math.max(1, Math.ceil(files.length / 50));
-    let done = 0;
-    await Promise.all(files.map(async (file) => {
-      let raw: any = null;
-      try {
-        raw = await fs.readJson(path.join(dir, file));
-        ideas.push(IdeaSchema.parse(normalizeIdeaRecord(raw).idea));
-      } catch (error) {
-        const connections = Array.isArray(raw?.supportingConnections) ? raw.supportingConnections : [];
-        unreadable.push({
-          id: path.basename(file, '.json'),
-          file: `${dirName}/${file}`,
-          error: describeSchemaError(error),
-          text: typeof raw?.text === 'string' ? raw.text : undefined,
-          supportingIdeaIds: connections
-            .map((connection: any) => connection?.ideaId)
-            .filter((id: unknown): id is string => typeof id === 'string'),
-        });
-      }
-      done++;
-      if (done % reportEvery === 0 || done === files.length) onProgress?.(done, files.length);
-    }));
+    // Cached ideas are shared: callers get copies they may change.
+    for (const entry of await readDirectoryCached(path.join(projectPath, dirName), file => readIdeaFile(dirName, file), onProgress)) {
+      if ('idea' in entry) ideas.push(cloneJson(entry.idea));
+      else unreadable.push({ ...entry.unreadable, supportingIdeaIds: [...entry.unreadable.supportingIdeaIds] });
+    }
   }
   return { ideas, unreadable };
+}
+
+async function readIdeaFile(dirName: string, file: string): Promise<{ idea: Idea } | { unreadable: UnreadableIdea } | null> {
+  let raw: any = null;
+  try {
+    raw = await fs.readJson(file);
+    return { idea: IdeaSchema.parse(normalizeIdeaRecord(raw).idea) };
+  } catch (error: any) {
+    if (error?.code === 'ENOENT') return null;
+    const connections = Array.isArray(raw?.supportingConnections) ? raw.supportingConnections : [];
+    return {
+      unreadable: {
+        id: path.basename(file, '.json'),
+        file: `${dirName}/${path.basename(file)}`,
+        error: describeSchemaError(error),
+        text: typeof raw?.text === 'string' ? raw.text : undefined,
+        supportingIdeaIds: connections
+          .map((connection: any) => connection?.ideaId)
+          .filter((id: unknown): id is string => typeof id === 'string'),
+      }
+    };
+  }
+}
+
+// A deep copy of JSON data, several times faster than structuredClone.
+function cloneJson<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(cloneJson) as T;
+  if (value === null || typeof value !== 'object') return value;
+  const copy: any = {};
+  for (const key in value) copy[key] = cloneJson(value[key]);
+  return copy;
 }
 
 export async function listIdeas(projectPath: string, archived: boolean = false): Promise<Idea[]> {
@@ -292,6 +307,7 @@ export async function deleteIdeaCompletely(rawProjectPath: string, ideaId: strin
     const ideaPath = entityFile(projectPath, dirName, ideaId);
     previous ??= await readJsonOrNull(ideaPath);
     await fs.remove(ideaPath);
+    markFileChanged(ideaPath);
   }
   await removeEmbedding(projectPath, ideaId);
   emitChange({ type: 'idea', id: ideaId, projectPath, deleted: true, previous });

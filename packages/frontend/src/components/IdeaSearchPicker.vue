@@ -173,8 +173,12 @@ const applySelectionBehavior = () => {
   emitSelectionChange()
 }
 
+// Searches can overlap (debounce < search time); only the latest one may show.
+let latestSearch = 0
+
 const performSearch = async (query: string) => {
   if (navigationMode.value || props.externalResults) return
+  const search = ++latestSearch
 
   if (!query) {
     searchResults.value = []
@@ -187,23 +191,26 @@ const performSearch = async (query: string) => {
   loading.value = true
   searchError.value = null
 
+  let results: SearchIdeaResult[] = []
+  let error: string | null = null
   try {
     // The backend fuses keyword, title and embedding rankings into one order.
-    searchResults.value = await trpc.idea.search.query({
+    results = await trpc.idea.search.query({
       space: projectStore.projectPath,
       query,
       limit: props.resultLimit,
       status: selectedStatuses.value.length > 0 ? selectedStatuses.value : undefined,
       archived: includeArchived.value
     })
-  } catch (error: any) {
-    console.error('Idea search failed:', error)
-    searchResults.value = []
-    searchError.value = `Search failed: ${error.message || error}`
-  } finally {
-    loading.value = false
-    applySelectionBehavior()
+  } catch (failure: any) {
+    console.error('Idea search failed:', failure)
+    error = `Search failed: ${failure.message || failure}`
   }
+  if (search !== latestSearch) return
+  searchResults.value = results
+  searchError.value = error
+  loading.value = false
+  applySelectionBehavior()
 }
 
 let searchTimeout: NodeJS.Timeout | undefined

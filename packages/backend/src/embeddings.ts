@@ -60,8 +60,25 @@ export async function generateEmbedding(text: string): Promise<number[] | null> 
  * never for stored idea vectors.
  */
 export async function generateQueryEmbedding(query: string): Promise<number[] | null> {
-  return embed(QUERY_PREFIX + query);
+  const cached = recentQueryVectors.get(query);
+  if (cached) {
+    // Most recently used last.
+    recentQueryVectors.delete(query);
+    recentQueryVectors.set(query, cached);
+    return cached;
+  }
+  const vector = embed(QUERY_PREFIX + query);
+  recentQueryVectors.set(query, vector);
+  if (recentQueryVectors.size > RECENT_QUERIES) recentQueryVectors.delete(recentQueryVectors.keys().next().value!);
+  // A failure (e.g. model download) is not remembered.
+  if (!(await vector)) recentQueryVectors.delete(query);
+  return vector;
 }
+
+// Typing in the picker, backspacing and agents repeating a search ask for the
+// same queries again; each costs ~20 ms of model time.
+const RECENT_QUERIES = 100;
+const recentQueryVectors = new Map<string, Promise<number[] | null>>();
 
 /**
  * Build the text fed to the embedder for an idea: title + description + tags.

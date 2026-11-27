@@ -40,8 +40,10 @@ export async function searchIdeasRanked(rawProjectPath: string, query: string, i
   const byId = new Map(ideas.map(idea => [idea.id, idea]));
 
   const corpusKey = options.archived ? `${projectPath}\u0000archived` : projectPath;
+  // The embedding runs on native threads: rank by keywords meanwhile.
+  const semanticPending = semanticRanking(projectPath, trimmed, byId);
   const keyword = keywordRanking(corpusKey, trimmed, ideas);
-  const semantic = (await semanticRanking(projectPath, trimmed, byId)).map(hit => hit.id);
+  const semantic = (await semanticPending).map(hit => hit.id);
   const lowerQuery = trimmed.toLowerCase();
   const literal = ideas
     .map(idea => ({ idea, position: idea.text.toLowerCase().indexOf(lowerQuery) }))
