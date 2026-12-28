@@ -40,7 +40,8 @@
         -1.83
       ],
       "weight": 8.5,
-      "hypothesis": "Cost estimates that ignore falling AI prices overstate future AI work and understate the gain from waiting; accounting for it changes which AI-heavy ideas rank first."
+      "hypothesis": "Cost estimates that ignore falling AI prices overstate future AI work and understate the gain from waiting; accounting for it changes which AI-heavy ideas rank first.",
+      "reflection": "RESEARCHED https://hai.stanford.edu/ai-index/2025-ai-index-report reports a >280× inference price drop at GPT-3.5 benchmark performance, Nov 2022–Oct 2024. INFERRED this does not calibrate accepted work. A rising value/cost ratio can favor indefinite delay even as total benefit falls. Compare saved cost against foregone value in common units when deciding timing."
     },
     {
       "ideaId": "2b55e8c3-5414-4686-8ef7-88e153fe5c6f",
