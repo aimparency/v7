@@ -4,7 +4,7 @@ import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { continueHookStatus, currentProgressLog, defaultHookLoop, deleteHookLoop, disableContinueHook, disabledFlagPath, enableContinueHook, listHookLoops, parseHookLoop, saveHookLoop, serializeHookLoop } from "./continue-hook.js";
+import { inspectContinueHook, continueHookStatus, currentProgressLog, defaultHookLoop, deleteHookLoop, disableContinueHook, disabledFlagPath, enableContinueHook, listHookLoops, parseHookLoop, saveHookLoop, serializeHookLoop } from "./continue-hook.js";
 
 function makeProject(): string {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "continue-hook-")));
@@ -180,5 +180,30 @@ test("the default loop follows the Aimparency checkout's default-loop.md, its in
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
     fs.rmSync(hooksDir, { recursive: true, force: true });
+  }
+});
+
+test("inspection separates registration, invocation and the local switch", () => {
+  const root = makeProject();
+  try {
+    assert.equal(inspectContinueHook(root).agents.codex, "missing");
+    assert.match(enableContinueHook(root, { agent: "codex" }), /Smoke test passed/);
+    const status = inspectContinueHook(root, "first");
+    assert.equal(status.agents.codex, "configured");
+    assert.equal(status.executable, true);
+    assert.equal(status.session, "unknown");
+    execFileSync(path.join(root, "scripts/hooks/codex-continue-on-stop.sh"), {
+      cwd: root, input: JSON.stringify({ hook_event_name: "Stop", session_id: "first" }),
+      env: { ...process.env, AIMPARENCY_ALLOW_STOP: "" },
+    });
+    assert.equal(inspectContinueHook(root, "first").session, "previously invoked");
+    assert.equal(inspectContinueHook(root, "second").session, "unknown");
+    disableContinueHook(root);
+    fs.writeFileSync(path.join(root, ".codex/hooks.json"), "{");
+    const broken = inspectContinueHook(root);
+    assert.equal(broken.enabled, false);
+    assert.equal(broken.agents.codex, "invalid");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
   }
 });

@@ -7,6 +7,7 @@
 // Enabling also starts a timestamped progress log in .bowman/runtime/continue-logs/;
 // a pointer file names the current one, and the hook tells the agent to append
 // one succinct line per finished step, so the human can review the run later.
+import { createHash } from "node:crypto";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
@@ -245,7 +246,7 @@ export function enableContinueHook(projectPath: string, { agent, loop, hooksDir 
   if (agent !== undefined) {
     execFileSync(path.join(hooksDir, "install.sh"), ["--target", repoRoot, "--agent", agent], { encoding: "utf8" });
     const log = startProgressLog(repoRoot);
-    return `Installed (idempotent) and enabled the Aimparency continuation hook for ${agent} in ${repoRoot}, running ${running}; progress is logged to ${log}. If the ${agent} session was already running before a first install, reload its hooks (Claude: /hooks; Codex: restart and trust).`;
+    return `Smoke test passed (block and allow). Installed (idempotent) and enabled the Aimparency continuation hook for ${agent} in ${repoRoot}, running ${running}; progress is logged to ${log}. If the ${agent} session was already running before a first install, reload its hooks (Claude: /hooks; Codex: restart and trust).`;
   }
   const upgraded = upgradeRecognizedHook(repoRoot, hooksDir);
   const log = startProgressLog(repoRoot);
@@ -265,4 +266,54 @@ export function disableContinueHook(projectPath: string, hooksDir = HOOKS_DIR): 
   fs.mkdirSync(path.dirname(disabledFlagPath(repoRoot)), { recursive: true });
   fs.writeFileSync(disabledFlagPath(repoRoot), `disabled ${new Date().toISOString()}\n`);
   return `Disabled the Aimparency continuation hook in ${repoRoot}; agents may stop normally from the next Stop.${notes.length ? ` Also ${notes.join("; ")}.` : ""}`;
+}
+
+const agentConfigs = {
+  codex: ".codex/hooks.json",
+  claude: ".claude/settings.json",
+  agy: ".gemini/settings.json",
+};
+
+function registration(root: string, agent: keyof typeof agentConfigs) {
+  const file = path.join(root, agentConfigs[agent]);
+  if (!fs.existsSync(file)) return "missing";
+  try {
+    const config = JSON.parse(fs.readFileSync(file, "utf8"));
+    const groups = agent === "agy" && config.hooks?.post_invocation !== undefined
+      ? [{ hooks: config.hooks.post_invocation }]
+      : config.hooks?.Stop ?? [];
+    if (!Array.isArray(groups) || groups.some(group => !Array.isArray(group?.hooks))) return "invalid";
+    const matches = groups.flatMap(group => group.hooks)
+      .filter(handler => typeof handler?.command === "string" && handler.command.includes(HOOK_RELATIVE_PATH));
+    if (!matches.length) return "unregistered";
+    if (matches.length > 1) return "duplicate";
+    const handler = matches[0];
+    return handler.type === "command" && (handler.command === path.join(root, HOOK_RELATIVE_PATH) ||
+      handler.command === `"$(git rev-parse --show-toplevel)/${HOOK_RELATIVE_PATH}"`)
+      ? "configured" : "unrecognized";
+  } catch {
+    return "invalid";
+  }
+}
+
+/** Read-only. Never execute a target repository's commands to inspect its setup. */
+export function inspectContinueHook(projectPath: string, sessionId?: string) {
+  const root = resolveRepoRoot(projectPath);
+  const status = continueHookStatus(root);
+  const script = path.join(root, HOOK_RELATIVE_PATH);
+  let executable = false;
+  try {
+    fs.accessSync(script, fs.constants.X_OK);
+    executable = fs.statSync(script).isFile();
+  } catch { /* absent or inaccessible */ }
+  // Weighted reminders record a counter only on eligible Stop events.
+  // Its absence says nothing about trust or whether the agent loaded the file.
+  const observed = sessionId && fs.existsSync(path.join(root, ".bowman/runtime/hook-turns",
+    createHash("sha256").update(sessionId).digest("hex")));
+  return {
+    ...status, executable, loop: status.loop ?? DEFAULT_LOOP,
+    ...(status.loop === null && fs.existsSync(path.join(root, ACTIVE_LOOP)) ? { warning: "Saved loop unavailable, using default" } : {}),
+    agents: Object.fromEntries(CONTINUE_HOOK_AGENTS.map(agent => [agent, registration(root, agent)])),
+    session: observed ? "previously invoked" : "unknown",
+  };
 }

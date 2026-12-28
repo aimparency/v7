@@ -11,7 +11,9 @@ test('the MCP server of a server with accounts leaves out the tools that touch t
   assert.ok(!withAccounts.includes('disable_continue_hook'));
   assert.ok(!withAccounts.includes('find_spaces_on_disk'));
   assert.ok(!withAccounts.includes('suggest_space_links'));
-  assert.equal(withAccounts.length, TOOLS.length - 4);
+  assert.ok(!withAccounts.includes('get_continue_hook_status'));
+  assert.ok(availableTools(false).some(tool => tool.name === 'get_continue_hook_status'));
+  assert.equal(withAccounts.length, TOOLS.length - 5);
   assert.ok(availableTools(false).some((tool) => tool.name === 'enable_continue_hook'));
 });
 

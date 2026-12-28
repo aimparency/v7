@@ -1,5 +1,5 @@
 import { SPACE_TOOL_PROPERTY } from "../constants.js";
-import { CONTINUE_HOOK_AGENTS, disableContinueHook, enableContinueHook } from "shared/continue-hook";
+import { CONTINUE_HOOK_AGENTS, inspectContinueHook, disableContinueHook, enableContinueHook } from "shared/continue-hook";
 import type { ToolDefinition } from "./types.js";
 
 export const hookTools: ToolDefinition[] = [
@@ -49,6 +49,8 @@ Run the installer from the Aimparency repository:
 3. Idempotently merges a single managed continuation handler into \`<target>/.codex/hooks.json\` (Codex), \`<target>/.claude/settings.json\` (Claude Code) or \`<target>/.gemini/settings.json\` (AGY), preserving existing hooks.
 4. Makes the script executable (\`chmod +x\`).
 5. Validates JSON format and runs blocking/non-blocking smoke tests from a nested directory.
+
+Check \`get_continue_hook_status\` for script, switch, loop and registrations. In the UI choose Hook → Off or select a loop to enable it.
 
 ### Post-Installation Setup
 1. Restart the coding assistant (Codex, Claude Code or AGY) in the target repository so it reloads project hooks.
@@ -111,8 +113,23 @@ pnpm test:hooks
     },
   },
   {
+    name: "get_continue_hook_status",
+    description: "Inspect local Stop hook files, switch, loop and agent registrations. Session evidence is historical. Check /hooks for live trust.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        space: SPACE_TOOL_PROPERTY,
+        sessionId: { type: "string", description: "Optional agent session ID to check for a recorded Stop." },
+      },
+      required: ["space"],
+    },
+    handler: async (args) => ({
+      content: [{ type: "text", text: JSON.stringify(inspectContinueHook(args.space as string, args.sessionId as string | undefined)) }],
+    }),
+  },
+  {
     name: "enable_continue_hook",
-    description: "Turn the Aimparency Stop continuation hook ON for a repository; with agent, first installs it idempotently. Call ONLY when the human explicitly asks to enable/install the hook.",
+    description: "Turn the Aimparency Stop continuation hook ON for a repository; with agent, installs and smoke-tests it. Call ONLY when the human explicitly asks to enable/install the hook.",
     inputSchema: {
       type: "object",
       properties: {

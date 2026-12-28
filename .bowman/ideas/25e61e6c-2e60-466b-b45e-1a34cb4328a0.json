@@ -1,0 +1,23 @@
+{
+  "id": "25e61e6c-2e60-466b-b45e-1a34cb4328a0",
+  "text": "Verify continuation hook installation and distinguish session evidence from configuration",
+  "archived": false,
+  "color": "#662d40",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "61dc3d49-4b9a-4d21-b6b0-131a69e82bf2"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "implemented",
+    "comment": "13 tests passed. Local MCP diagnostics distinguish switch, agent registrations and historical session invocation. Installer reports smoke test success. Hook menu already offers Off and loop selection.",
+    "date": 1798497408843
+  },
+  "intrinsicValue": 0,
+  "cost": 1000,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}
