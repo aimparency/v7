@@ -153,7 +153,10 @@ export async function runCommand(projectPath: string, input: {
     return { command: input.command, cwd: rel(projectPath, cwd), exitCode: 126, stdout: '', stderr: '', refused };
   }
   try {
-    const { stdout, stderr } = await execAsync(input.command, {
+    // No interactive input is available. An open pipe stalls rg, and even a
+    // closed pipe makes it search empty stdin. Explicit pipelines still win.
+    const command = process.platform === 'win32' ? input.command : 'exec </dev/null\n' + input.command;
+    const { stdout, stderr } = await execAsync(command, {
       cwd,
       timeout: Math.min(input.timeoutMs ?? 30000, 120000),
       maxBuffer: 16 * 1024 * 1024
