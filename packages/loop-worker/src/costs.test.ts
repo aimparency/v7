@@ -32,3 +32,8 @@ test('spent today sums only priced traces that started today (UTC)', async () =>
   assert.equal(await spentTodayUsd(projectPath, new Date('2026-11-08T20:00:00Z')), 0.75);
   assert.equal(await spentTodayUsd(path.join(projectPath, 'nowhere')), 0);
 });
+
+test('missing usage cannot turn a priced cycle into a free one', () => {
+  const partial = { ...stage('cheap', 0, 0), usage: { inputTokens: 0, outputTokens: 0, incomplete: true } };
+  assert.equal(cycleCostUsd([partial], prices), null);
+});

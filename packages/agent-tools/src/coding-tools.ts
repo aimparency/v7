@@ -81,7 +81,8 @@ export async function searchFiles(projectPath: string, input: {
     '-g', '!.turbo/**'
   ];
   if (input.glob) args.push('-g', input.glob);
-  args.push(input.query);
+  // execFile leaves a pipe on stdin. Give rg a path so it searches the directory.
+  args.push('--', input.query, '.');
   const command = `rg ${args.map(shellQuote).join(' ')}`;
   try {
     const { stdout, stderr } = await execFileAsync('rg', args, {

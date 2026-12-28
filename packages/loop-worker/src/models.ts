@@ -44,7 +44,7 @@ export function createRoleModels(loop: LoopDefinition, secrets: Record<string, s
     if (!apiKey) throw new Error(`Missing ${apiKeyName(spec.provider)} for the ${role} role (${spec.provider} / ${spec.model}) in .bowman/secrets.json.`);
     const model = spec.provider === 'anthropic'
       ? createAnthropic({ apiKey, baseURL: spec.baseUrl })(spec.model)
-      : createOpenAICompatible({ name: spec.provider, baseURL: spec.baseUrl, apiKey })(spec.model);
+      : createOpenAICompatible({ name: spec.provider, baseURL: spec.baseUrl, apiKey, includeUsage: spec.provider === 'nvidia' || spec.provider === 'openrouter' })(spec.model);
     return [role, { spec, model }];
   })) as RoleModels;
 }

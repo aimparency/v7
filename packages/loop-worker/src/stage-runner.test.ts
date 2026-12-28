@@ -89,3 +89,12 @@ test('an invalid submission is not a result', async () => {
   const run = await runStage(await stageSpec(model));
   assert.equal(run.result, null);
 });
+
+test('visible output without usage stays incomplete after a metered retry', async () => {
+  const { model } = scriptedModel([
+    [...text('looking'), { ...finish('stop'), usage: { inputTokens: {}, outputTokens: {} } }],
+    [toolCall('submit_verdict', { verdict: 'verified', reasons: 'tests pass' }), finish('tool-calls')]
+  ]);
+  const run = await runStage(await stageSpec(model));
+  assert.deepEqual(run.usage, { inputTokens: 10, outputTokens: 5, incomplete: true });
+});

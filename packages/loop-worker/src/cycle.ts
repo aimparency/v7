@@ -113,6 +113,7 @@ export async function runCycle(ctx: CycleContext) {
 
   const usage: StageUsage = { inputTokens: 0, outputTokens: 0 };
   const addUsage = (stageUsage: StageUsage) => {
+    if (stageUsage.incomplete) usage.incomplete = true;
     usage.inputTokens += stageUsage.inputTokens;
     usage.outputTokens += stageUsage.outputTokens;
   };
@@ -172,7 +173,7 @@ export async function runCycle(ctx: CycleContext) {
       addUsage(run.usage);
       stageTraces.push(run.trace);
       execution = run.result;
-      notes.push(execution ? `execute: ${execution.outcome} — ${execution.summary}` : 'execute stage submitted nothing');
+      notes.push(execution ? `execute: ${execution.outcome} — ${execution.summary}` : signal.aborted ? 'execution interrupted before submission' : 'execute stage submitted nothing');
       outcome = { stage: 'execute', result: execution };
     } else if (stage === 'verify') {
       const [status, diff] = await Promise.all([
@@ -235,7 +236,7 @@ export async function runCycle(ctx: CycleContext) {
   }
 
   // record
-  const change = statusAfter(execution, verification);
+  const change = signal.aborted ? null : statusAfter(execution, verification);
   if (change && !signal.aborted) await applyStatus(space, projectPath, idea.id, change);
   const costUsd = cycleCostUsd(stageTraces, config.prices);
   const unpriced = unpricedModels(stageTraces, config.prices);
@@ -263,8 +264,8 @@ export async function runCycle(ctx: CycleContext) {
     content: [
       `Cycle on "${idea.text}": ${notes.join('; ') || 'no stage result'}.`,
       change ? `Status → ${change.state}.` : 'Status unchanged.',
-      `Tokens: ${usage.inputTokens} in / ${usage.outputTokens} out.`,
-      costUsd !== null ? `Cost: $${costUsd.toFixed(4)}.` : `Cost unknown: no price in .bowman/harness.json for ${unpriced.join(', ')}.`,
+      usage.incomplete ? 'Token usage incomplete.' : `Tokens: ${usage.inputTokens} in / ${usage.outputTokens} out.`,
+      costUsd !== null ? `Cost: $${costUsd.toFixed(4)}.` : !unpriced.length ? 'Cost unknown: incomplete usage.' : `Cost unknown: no price in .bowman/harness.json for ${unpriced.join(', ')}.`,
       `Trace: ${path.basename(tracePath)}.`
     ].join(' ')
   });

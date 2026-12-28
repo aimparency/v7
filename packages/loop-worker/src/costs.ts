@@ -10,6 +10,7 @@ import { tracesDir, type CycleTrace } from './traces.js';
 
 export function stageCostUsd(stage: Pick<StageTrace, 'model' | 'usage' | 'costUsd'>, prices: HarnessConfig['prices']): number | null {
   if (stage.costUsd !== undefined) return stage.costUsd;
+  if (stage.usage.incomplete) return null;
   const price = prices[stage.model.model];
   if (!price) return null;
   return (stage.usage.inputTokens * price.inputPerMTok + stage.usage.outputTokens * price.outputPerMTok) / 1_000_000;

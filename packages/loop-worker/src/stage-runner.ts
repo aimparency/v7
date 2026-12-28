@@ -5,7 +5,7 @@ import { apiKeyName, type RoleModelSpec } from './models.js';
 import { throwIfStreamFailed } from './runtime-policy.js';
 import { errorMessage } from './worker-state.js';
 
-export type StageUsage = { inputTokens: number; outputTokens: number };
+export type StageUsage = { inputTokens: number; outputTokens: number; incomplete?: boolean };
 
 export type ToolCallTrace = { name: string; input: unknown; output?: string; error?: string };
 
@@ -113,7 +113,8 @@ export async function runStage<T>(spec: StageSpec<T>): Promise<StageRun<T>> {
     `${first.text}${retry.text}`,
     {
       inputTokens: first.usage.inputTokens + retry.usage.inputTokens,
-      outputTokens: first.usage.outputTokens + retry.usage.outputTokens
+      outputTokens: first.usage.outputTokens + retry.usage.outputTokens,
+      ...(first.usage.incomplete || retry.usage.incomplete ? { incomplete: true } : {})
     },
     [...first.toolCalls, ...retry.toolCalls]
   );
@@ -127,6 +128,7 @@ async function streamToLog(spec: StageSpec<unknown>, call: Record<string, unknow
   let flushedLength = 0;
   let lastFlushAt = Date.now();
   let sawPart = false;
+  let missingUsage = false;
   const errors: string[] = [];
   const toolCalls: ToolCallTrace[] = [];
   const callsById = new Map<string, ToolCallTrace>();
@@ -177,6 +179,8 @@ async function streamToLog(spec: StageSpec<unknown>, call: Record<string, unknow
         kind: 'error',
         content: `Tool failed: ${String(part.toolName)}\n${errorMessage(part.error)}`
       });
+    } else if (part.type === 'finish-step') {
+      if (!part.usage?.inputTokens && !part.usage?.outputTokens) missingUsage = true;
     } else if (part.type === 'error') {
       errors.push(describeProviderError(part.error, spec.modelSpec));
     }
@@ -191,7 +195,10 @@ async function streamToLog(spec: StageSpec<unknown>, call: Record<string, unknow
     text,
     toolCalls,
     messages: response.messages as ModelMessage[],
-    usage: { inputTokens: usage.inputTokens ?? 0, outputTokens: usage.outputTokens ?? 0 }
+    usage: {
+      inputTokens: usage.inputTokens ?? 0, outputTokens: usage.outputTokens ?? 0,
+      ...(missingUsage || (!usage.inputTokens && !usage.outputTokens) || spec.signal.aborted ? { incomplete: true } : {})
+    }
   };
 }
 
