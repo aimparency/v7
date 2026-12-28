@@ -37,6 +37,7 @@ type StageSpec<T> = {
   /** The stage ends when the model calls this tool; its validated input is the stage result. */
   submit: { name: string; description: string; schema: z.ZodType<T> };
   maxSteps: number;
+  shouldYield?: () => Promise<boolean>;
   projectPath: string;
   instanceId: string;
   signal: AbortSignal;
@@ -73,11 +74,18 @@ export async function runStage<T>(spec: StageSpec<T>): Promise<StageRun<T>> {
     ].join('\n')
   });
 
+  let yielded = false;
+  const shouldYield = async () => {
+    if (!yielded && spec.shouldYield && result === null && !spec.signal.aborted) {
+      yielded = await spec.shouldYield();
+    }
+    return yielded;
+  };
   const first = await streamToLog(spec, {
     system: spec.system,
     prompt: spec.prompt,
     tools: { ...spec.tools, [spec.submit.name]: submitTool },
-    stopWhen: [stepCountIs(spec.maxSteps), hasToolCall(spec.submit.name)]
+    stopWhen: [stepCountIs(spec.maxSteps), hasToolCall(spec.submit.name), shouldYield]
   });
   const finish = (text: string, usage: StageUsage, toolCalls: ToolCallTrace[]): StageRun<T> => ({
     result,
@@ -95,7 +103,7 @@ export async function runStage<T>(spec: StageSpec<T>): Promise<StageRun<T>> {
       durationMs: Date.now() - startedAt
     }
   });
-  if (result !== null || spec.signal.aborted) return finish(first.text, first.usage, first.toolCalls);
+  if (result !== null || spec.signal.aborted || await shouldYield()) return finish(first.text, first.usage, first.toolCalls);
 
   const messages: ModelMessage[] = [
     { role: 'user', content: spec.prompt },

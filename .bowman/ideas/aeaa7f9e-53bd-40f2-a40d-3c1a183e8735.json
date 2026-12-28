@@ -1,0 +1,23 @@
+{
+  "id": "aeaa7f9e-53bd-40f2-a40d-3c1a183e8735",
+  "text": "Loop worker yields when another agent changes its target",
+  "description": "The worker and Codex both picked 0385ce25. Recheck the target after tool batches and before writing outcomes. Preserve traces when yielding. This is a stale-work check, not an exclusive claim.",
+  "archived": false,
+  "color": "#2f6157",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "e50223cd-7eb2-4604-9731-1f78b351e200"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "implemented",
+    "comment": "39 loop-worker tests and typecheck passed. Simulated concurrent completion skipped verification and preserved the trace. Yield after a tool call suppressed the next model call and forced submit retry.",
+    "date": 1798496819387
+  },
+  "intrinsicValue": 0,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

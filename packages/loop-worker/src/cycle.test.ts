@@ -256,3 +256,26 @@ test('with the claude-code backend, Claude Code executes and the harness still v
   assert.equal(trace.costUsd, 0.3);
   assert.equal(trace.receipts[0].exitCode, 0);
 });
+
+test('a concurrent completion prevents verification and stale writes while retaining the trace', async () => {
+  const leaf = idea('leaf', 'open');
+  const { space, writes } = fakeSpace([leaf], 'leaf');
+  const { model, toolSets } = submittingModel([
+    ['submit_execution', { outcome: 'done', summary: 'fixed', evidence: 'passed', commands: [] }]
+  ]);
+  const context = await cycleContext(space, model);
+  const read = space.backend.idea.getMany.query;
+  space.backend.idea.getMany.query = async (input) => {
+    if (toolSets.length) leaf.status.state = 'implemented';
+    return read(input);
+  };
+  await runCycle(context);
+  assert.equal(toolSets.length, 1);
+  assert.deepEqual(writes, []);
+  const dir = path.join(context.projectPath, '.bowman', 'runtime', 'traces');
+  const [file] = await fs.readdir(dir);
+  const trace = JSON.parse(await fs.readFile(path.join(dir, file!), 'utf8'));
+  assert.equal(trace.statusChange, null);
+  assert.match(trace.notes.join(' '), /target changed/);
+  assert.equal(trace.usage.inputTokens, 10);
+});

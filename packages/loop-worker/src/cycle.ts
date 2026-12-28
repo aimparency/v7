@@ -11,7 +11,7 @@ import {
   type LoopDefinition,
   type PrioritizedIdea
 } from 'agent-tools';
-import { calculateIdeaValues, missionPathsToRoot, type Idea } from 'shared';
+import { calculateIdeaValues, missionPathsToRoot, toProjectRoot, type Idea } from 'shared';
 import { loadHarnessConfig, type HarnessConfig } from 'shared/harness-config';
 import { compileContext, type ContextInput } from './context.js';
 import { filterToolsByCapabilities } from './capabilities.js';
@@ -122,6 +122,21 @@ export async function runCycle(ctx: CycleContext) {
   let verification: Verification | null = null;
   let decomposed = false;
   const notes: string[] = [];
+  // A concurrent agent can settle or revise the target while a model is thinking.
+  // Ignore unrelated changes such as cost receipts and graph positions.
+  const snapshot = (item: Idea) => JSON.stringify([item.text, item.description ?? '',
+    item.status.state, item.status.date, item.status.comment ?? '']);
+  const initial = snapshot(idea);
+  let stale = false;
+  async function shouldYield() {
+    if (stale || signal.aborted) return true;
+    const [current] = await space.backend.idea.getMany.query({ space: toProjectRoot(projectPath), ideaIds: [idea.id] });
+    if (!current || snapshot(current) !== initial) {
+      stale = true;
+      notes.push(current ? 'target changed during cycle; skipped stale result' : 'target unavailable; skipped stale result');
+    }
+    return stale || signal.aborted;
+  }
   const stageTraces: StageTrace[] = [];
   const startedAt = Date.now();
   let verifiedDiff: { status: string; diff: string } | undefined;
@@ -129,6 +144,7 @@ export async function runCycle(ctx: CycleContext) {
   let stage: Stage = nextStage({ stage: 'orient', work }, decomposed);
 
   while (stage !== 'record' && !signal.aborted) {
+    if (await shouldYield()) break;
     if (maxTokensPerCycle !== undefined && tokensUsed(usage) >= maxTokensPerCycle) {
       notes.push(`token budget of ${maxTokensPerCycle} reached before ${stage}`);
       break;
@@ -137,7 +153,7 @@ export async function runCycle(ctx: CycleContext) {
     let outcome: StageOutcome;
     if (stage === 'decompose') {
       const run = await runStage({
-        ...stageBase(ctx, 'planner', 'decompose'),
+        shouldYield, ...stageBase(ctx, 'planner', 'decompose'),
         system: `${baseSystem}\n\n${decomposeInstructions(config.decomposition.maxChildren)}`,
         prompt: await stageContext(ctx, gathered.input, 'decompose', config.contextBudgetChars),
         tools: toolsFor('decompose'),
@@ -146,6 +162,7 @@ export async function runCycle(ctx: CycleContext) {
       });
       addUsage(run.usage);
       stageTraces.push(run.trace);
+      if (await shouldYield()) break;
       decomposition = run.result;
       decomposed = true;
       if (decomposition && decomposition.children.length > 0) {
@@ -163,7 +180,7 @@ export async function runCycle(ctx: CycleContext) {
         : config.executor.backend === 'codex'
         ? await runCodexExecutor({ ...cliSpec, config: config.executor.codex })
         : await runStage({
-            ...stageBase(ctx, 'executor', 'execute'),
+            shouldYield, ...stageBase(ctx, 'executor', 'execute'),
             system: `${baseSystem}\n\n${EXECUTE_INSTRUCTIONS}\nBefore editing, inspect git_status and read the relevant files; prefer str_replace or line_replace for small edits; run tests or typechecks with run_command. Destructive commands are refused.`,
             prompt: executePrompt,
             tools: toolsFor('execute'),
@@ -172,6 +189,7 @@ export async function runCycle(ctx: CycleContext) {
           });
       addUsage(run.usage);
       stageTraces.push(run.trace);
+      if (stale) break;
       execution = run.result;
       notes.push(execution ? `execute: ${execution.outcome} — ${execution.summary}` : signal.aborted ? 'execution interrupted before submission' : 'execute stage submitted nothing');
       outcome = { stage: 'execute', result: execution };
@@ -183,7 +201,7 @@ export async function runCycle(ctx: CycleContext) {
       receipts = await collectReceipts(executionPath, execution?.commands ?? [], config.receipts);
       verifiedDiff = { status, diff };
       const run = await runStage({
-        ...stageBase(ctx, 'verifier', 'verify'),
+        shouldYield, ...stageBase(ctx, 'verifier', 'verify'),
         system: `${baseSystem}\n\nStage: verify. You did not do this work. Decide from the idea, the diff, the claimed evidence and the receipts whether the idea is achieved. The receipts are the executor's claimed commands, re-run by the harness just now; a failing receipt overrules a verified verdict. Run further checks where useful; do not edit files. verified: the evidence holds and covers the idea. failed: it does not hold or the work is wrong. unverifiable: you cannot check it from here. The diff is of the whole working tree and may contain unrelated changes by others.`,
         prompt: [
           `Idea:\n${idea.text}\n\n${idea.description ?? ''}`,
@@ -210,7 +228,7 @@ export async function runCycle(ctx: CycleContext) {
       });
       if (parentEdges.length > 0) {
         const run = await runStage({
-          ...stageBase(ctx, 'reflector', 'reflect'),
+          shouldYield, ...stageBase(ctx, 'reflector', 'reflect'),
           system: `${baseSystem}\n\nStage: reflect. The idea is settled. For each parent edge, say whether its hypothesis held, given the outcome and evidence.`,
           prompt: [
             `Idea:\n${idea.text}`,
@@ -223,6 +241,7 @@ export async function runCycle(ctx: CycleContext) {
         });
         addUsage(run.usage);
         stageTraces.push(run.trace);
+        if (await shouldYield()) break;
         const written = run.result
           ? await applyReflections(space, projectPath, idea.id, run.result, new Set(parentEdges.map((edge) => edge.parentId)))
           : 0;
@@ -236,7 +255,8 @@ export async function runCycle(ctx: CycleContext) {
   }
 
   // record
-  const change = signal.aborted ? null : statusAfter(execution, verification);
+  const proposed = statusAfter(execution, verification);
+  const change = proposed && !await shouldYield() ? proposed : null;
   if (change && !signal.aborted) await applyStatus(space, projectPath, idea.id, change);
   const costUsd = cycleCostUsd(stageTraces, config.prices);
   const unpriced = unpricedModels(stageTraces, config.prices);

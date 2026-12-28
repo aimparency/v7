@@ -55,6 +55,16 @@
         -2.07
       ],
       "weight": 16.366666968629122
+    },
+    {
+      "ideaId": "aeaa7f9e-53bd-40f2-a40d-3c1a183e8735",
+      "relativePosition": [
+        -0.48,
+        3.72
+      ],
+      "weight": 1,
+      "hypothesis": "Re-reading a single target between model calls avoids continuing a stale task and preserves another agent’s verdict.",
+      "reflection": "Both scripted cases avoided extra requests and stale status writes. Concurrent starts, in-flight tools and edits racing the final check still need separate coordination."
     }
   ],
   "supportedIdeas": [

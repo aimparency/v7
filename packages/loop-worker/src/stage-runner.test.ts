@@ -98,3 +98,22 @@ test('visible output without usage stays incomplete after a metered retry', asyn
   const run = await runStage(await stageSpec(model));
   assert.deepEqual(run.usage, { inputTokens: 10, outputTokens: 5, incomplete: true });
 });
+
+test('yielding after a tool call skips both further work and the forced submit retry', async () => {
+  const { model, calls } = scriptedModel([
+    [toolCall('read_file', { path: 'a.ts' }), finish('tool-calls')],
+    [toolCall('submit_verdict', { verdict: 'verified', reasons: 'stale' }), finish('tool-calls')]
+  ]);
+  const spec = await stageSpec(model, {
+    read_file: tool({
+      description: 'read',
+      inputSchema: jsonSchema({ type: 'object', properties: { path: { type: 'string' } } }),
+      execute: async () => 'contents'
+    })
+  });
+  const result = await runStage({ ...spec, shouldYield: async () => true });
+  assert.equal(calls.length, 1);
+  assert.equal(result.result, null);
+  assert.equal(result.trace.toolCalls.length, 1);
+  assert.equal(result.usage.inputTokens, 10);
+});
