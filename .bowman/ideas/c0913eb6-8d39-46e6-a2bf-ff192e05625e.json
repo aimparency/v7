@@ -21,7 +21,8 @@
         0.26
       ],
       "weight": 12.75,
-      "hypothesis": "Choosing executors by verified record gives fewer failed verifications than choosing them at random or by self-description."
+      "hypothesis": "Choosing executors by verified record gives fewer failed verifications than choosing them at random or by self-description.",
+      "reflection": "https://eips.ethereum.org/EIPS/eip-8004 warns against unfiltered client feedback. The simulation discarded untrusted reviews and rejected an otherwise qualified agent without validation. Real reviewer independence still requires operator judgment."
     },
     {
       "ideaId": "ba2bd0b8-4aa1-41f2-9f3e-68544563c0c8",
@@ -54,9 +55,9 @@
   },
   "intrinsicValue": 0,
   "cost": 5,
+  "realizedCostUsd": 0.074328,
   "selfWeight": 38.25,
   "duration": 1,
   "costVariance": 0,
-  "valueVariance": 0,
-  "realizedCostUsd": 0.074328
+  "valueVariance": 0
 }
