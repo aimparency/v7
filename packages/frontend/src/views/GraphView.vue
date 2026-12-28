@@ -67,6 +67,12 @@ function onNodeClick(node: Parameters<typeof selectNode>[0], event?: MouseEvent)
   return selectNode(node, event)
 }
 
+function changeGraphDepth(event: Event) {
+  graphUIStore.clearPhaseFilter()
+  graphUIStore.branchSteps = Number((event.target as HTMLSelectElement).value)
+  resetBranches()
+}
+
 function resetBranches() {
   graphUIStore.branchOverrides = {}
   graphUIStore.clearGraphSelection()
@@ -720,6 +726,26 @@ function toggleSpinOffPreview() {
     />
     <GraphSidePanel v-else-if="graphUIStore.graphColorMode !== 'spin-off'" />
     <div class="top-controls">
+      <div class="branch-controls">
+        <label for="graph-depth">Depth</label>
+        <select id="graph-depth" aria-label="Graph depth"
+          :value="graphUIStore.phaseFilter ? 'phase' : graphUIStore.branchSteps"
+          :disabled="graphUIStore.graphColorMode === 'spin-off'"
+          @change="changeGraphDepth">
+          <option v-if="graphUIStore.phaseFilter" value="phase" disabled>Phase filter</option>
+          <option :value="0">Full graph</option>
+          <option v-for="steps in 3" :key="steps" :value="steps">{{ steps }} {{ steps === 1 ? 'step' : 'steps' }}</option>
+        </select>
+        <small v-if="graphUIStore.graphColorMode === 'spin-off'">Exit spin-off to change depth</small>
+        <template v-if="projection">
+          <span>{{ projection.visible.size }} / {{ branches.children.size }}</span>
+          <button v-if="graphUIStore.graphSelectedIdeaId && projection.open.has(graphUIStore.graphSelectedIdeaId)
+            && branches.children.get(graphUIStore.graphSelectedIdeaId)?.size"
+            @click="graphUIStore.branchOverrides[graphUIStore.graphSelectedIdeaId!] = false">Collapse</button>
+          <button @click="resetBranches" title="Return to the initial graph depth">Reset</button>
+        </template>
+      </div>
+
       <span
         v-if="dataStore.unreadableIdeas.length"
         class="unreadable-warning"
@@ -779,21 +805,6 @@ function toggleSpinOffPreview() {
         </svg>
       </button>
       
-      <div v-if="!graphUIStore.phaseFilter && graphUIStore.graphColorMode !== 'spin-off'" class="branch-controls">
-        <select v-model.number="graphUIStore.branchSteps" aria-label="Graph depth"
-          title="Levels below roots and each clicked idea" @change="resetBranches">
-          <option :value="0">Full graph</option>
-          <option v-for="steps in 3" :key="steps" :value="steps">{{ steps }} {{ steps === 1 ? 'step' : 'steps' }}</option>
-        </select>
-        <template v-if="projection">
-          <span>{{ projection.visible.size }} / {{ branches.children.size }}</span>
-          <button v-if="graphUIStore.graphSelectedIdeaId && projection.open.has(graphUIStore.graphSelectedIdeaId)
-            && branches.children.get(graphUIStore.graphSelectedIdeaId)?.size"
-            @click="graphUIStore.branchOverrides[graphUIStore.graphSelectedIdeaId!] = false">Collapse</button>
-          <button @click="resetBranches" title="Return to the initial graph depth">Reset</button>
-        </template>
-      </div>
-
       <!-- During spin-off mode the color-mode switch is replaced by the legend
            (they share .segmented-control styling). -->
       <div v-if="graphUIStore.graphColorMode !== 'spin-off'" class="segmented-control">
