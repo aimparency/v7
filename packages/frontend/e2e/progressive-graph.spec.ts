@@ -33,9 +33,37 @@ test('graph depth, branch expansion, collapse and reset', async ({ page }) => {
       return first && second && Math.hypot(first.x - second.x, first.y - second.y) < 1
     }, { timeout: 10000 }).toBe(true)
     const { x, y } = await position(1)
+    // Sample in the page to exclude Playwright's round-trip latency.
+    await page.evaluate(() => {
+      const w = window as any
+      w.branchSample = new Promise(resolve => {
+        window.addEventListener('click', () => {
+          const start = performance.now()
+          const offset = () => {
+            const parent = w.__aimparencyGraph.getNodeClientPosition('Node 1')
+            const child = w.__aimparencyGraph.getNodeClientPosition('Node 2')
+            return child && { x: child.x - parent.x, y: child.y - parent.y }
+          }
+          function sample() {
+            const first = offset()
+            if (!first) return requestAnimationFrame(sample)
+            const readyMs = performance.now() - start
+            setTimeout(() => {
+              const later = offset()
+              resolve({ readyMs, distancePx: Math.hypot(first.x, first.y),
+                driftPx: Math.hypot(first.x - later.x, first.y - later.y) })
+            }, 500)
+          }
+          requestAnimationFrame(sample)
+        }, { capture: true, once: true })
+      })
+    })
     await page.mouse.click(x, y)
     await expect(count).toHaveText('3 / 4')
     await expect.poll(() => position(2)).not.toBeNull()
+    const sample = await page.evaluate(() => (window as any).branchSample)
+    test.info().annotations.push({ type: 'expansion', description: JSON.stringify(sample) })
+    expect(sample.driftPx).toBeLessThan(5)
     await page.locator('.branch-controls').getByText('Collapse').click()
     await expect(count).toHaveText('2 / 4')
     await depth.selectOption('2')

@@ -12,7 +12,8 @@
         10.97
       ],
       "weight": 1,
-      "hypothesis": "Seeing the graph as a graph shows structure, clusters and orphans that no list reveals, so humans and agents agree on the same picture."
+      "hypothesis": "Seeing the graph as a graph shows structure, clusters and orphans that no list reveals, so humans and agents agree on the same picture.",
+      "reflection": "Progressive expansion stability checked on a four-node chain in headless Chromium. Three runs with settling gave 0 px child-to-parent displacement after 500 ms vs 2.1–8.1 px with the settling function bypassed in the browser. First animation frame with positions ready took 19–21 ms vs 18 ms. This supports stable placement in the fixture. Whether people identify clusters and orphans better remains untested."
     },
     {
       "ideaId": "f2337265-ffc6-4ae8-a421-d6e4d5540210",
