@@ -138,3 +138,32 @@ describe('GraphSidePanel', () => {
     expect(updatedParent2.supportingConnections[0]?.hypothesis).toBe('old-2')
   })
 })
+
+it('previews weight changes locally and saves only weight on release', async () => {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const data = useDataStore()
+  useProjectStore().projectPath = '/tmp/project'
+  const parent = makeIdea('p', 'Parent')
+  parent.supportingConnections.push({ ideaId: 'c', weight: 2, relativePosition: [0, 0], hypothesis: 'keep' })
+  data.ideas = { p: parent, c: makeIdea('c', 'Child') } as any
+  useGraphUIStore().selectLink('p', 'c')
+  const save = vi.spyOn(data, 'updateConnectionDetails').mockResolvedValue()
+  const wrapper = mount(GraphSidePanel, { global: { plugins: [pinia] } })
+  const slider = wrapper.get<HTMLInputElement>('input[type=range]')
+  slider.element.value = '1'
+  await slider.trigger('input')
+  expect(wrapper.text()).toContain('95.2%')
+  expect(save).not.toHaveBeenCalled()
+  await slider.trigger('change')
+  expect(save).toHaveBeenCalledExactlyOnceWith('/tmp/project', 'p', 'c', { weight: 20 })
+  save.mockRejectedValueOnce(new Error('offline'))
+  slider.element.value = '-1'
+  await slider.trigger('input')
+  await slider.trigger('change')
+  await vi.waitFor(() => expect(wrapper.get('[role=alert]').text()).toContain('Could not save'))
+  expect(wrapper.text()).toContain('66.7%')
+  data.access.writable = false
+  await wrapper.vm.$nextTick()
+  expect(wrapper.find('input[type=range]').exists()).toBe(false)
+})

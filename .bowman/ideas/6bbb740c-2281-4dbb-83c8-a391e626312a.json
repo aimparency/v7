@@ -70,7 +70,8 @@
         2.66,
         -0.11
       ],
-      "weight": 5.535873827586207
+      "weight": 5.535873827586207,
+      "reflection": "Using a slider in the selected relation panel keeps layout dragging independent. A test confirmed that dragging previews without writes, release saves only the weight, and a rejected save restores the prior share."
     }
   ],
   "supportedIdeas": [

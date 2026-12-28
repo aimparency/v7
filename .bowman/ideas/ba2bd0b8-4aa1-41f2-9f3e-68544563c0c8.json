@@ -11,15 +11,15 @@
   ],
   "committedIn": [],
   "status": {
-    "state": "open",
-    "comment": "",
-    "date": 1795650516344
+    "state": "unclear",
+    "comment": "What evidence should authorize public reputation feedback about a specific executor? Proposed gate: require registered identities, an attributable completion and independent verification of its acceptance criteria. The current CI badge checks a named workflow only. Keep unverifiable outcomes neutral and unpublished until the operator approves.",
+    "date": 1798495713522
   },
   "intrinsicValue": 0,
   "cost": 4,
+  "realizedCostUsd": 0.074328,
   "selfWeight": 1,
   "duration": 1,
   "costVariance": 0,
-  "valueVariance": 0,
-  "realizedCostUsd": 0.074328
+  "valueVariance": 0
 }

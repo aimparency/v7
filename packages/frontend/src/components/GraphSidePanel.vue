@@ -55,6 +55,21 @@ const editingTextField = ref<ConnectionTextField | null>(null)
 const editedHypothesis = ref('')
 const editedReflection = ref('')
 const editedWeight = ref(1)
+const savingWeight = ref(false)
+const weightError = ref('')
+// A fixed logarithmic scale during each drag keeps small and large weights adjustable.
+const weightBase = computed(() => selectedLink.value?.connection.weight || 1)
+const sharePreview = computed(() => {
+    const link = selectedLink.value
+    if (!link || !(editedWeight.value > 0)) return ''
+    const other = link.parent.supportingConnections.reduce((sum, edge) =>
+        edge.ideaId === link.child.id ? sum : sum + (edge.weight || 1), link.parent.selfWeight ?? 0)
+    return (100 * editedWeight.value / (editedWeight.value + other)).toFixed(1) + '%'
+})
+function previewWeight(event: Event) {
+    const exponent = (event.target as HTMLInputElement).valueAsNumber
+    editedWeight.value = Number((weightBase.value * 10 ** exponent).toPrecision(5))
+}
 const isConfirmingDelete = ref(false)
 const editingConnectionRef = ref<{ parentId: string, childId: string } | null>(null)
 
@@ -185,7 +200,7 @@ const updateConnection = async (options?: { linkRef?: { parentId: string, childI
     // Backend update
     try {
         await dataStore.updateConnectionDetails(projectStore.projectPath, parent.id, child.id, {
-            weight: editedWeight.value,
+            weight: resolved.connection.weight,
             hypothesis: editedHypothesis.value.trim() || undefined,
             reflection: editedReflection.value.trim() || undefined
         })
@@ -206,8 +221,30 @@ const saveEditedTextField = async () => {
 }
 
 const onWeightChange = async () => {
-    await updateConnection()
+    const link = selectedLink.value
+    if (!link || savingWeight.value || !dataStore.access.writable) return
+    const weight = editedWeight.value
+    if (!Number.isFinite(weight) || weight <= 0) {
+        editedWeight.value = link.connection.weight
+        weightError.value = 'Use a positive weight.'
+        return
+    }
+    weightError.value = ''
+    if (weight === link.connection.weight) return
+    savingWeight.value = true
+    try {
+        await dataStore.updateConnectionDetails(projectStore.projectPath, link.parent.id, link.child.id, { weight })
+    } catch {
+        const current = selectedLink.value
+        if (current?.parent.id === link.parent.id && current.child.id === link.child.id) {
+            editedWeight.value = current.connection.weight
+            weightError.value = 'Could not save this weight.'
+        }
+    } finally {
+        savingWeight.value = false
+    }
 }
+watch(() => graphUIStore.selectedLink, () => { weightError.value = '' })
 
 // Touch equivalents of e and d d for the selected idea.
 const editSelectedIdea = () => {
@@ -306,7 +343,16 @@ const isOpaque = computed(() => !hasInteracted.value)
 
             <div class="field-group">
                 <label>Weight</label>
-                <NumericTextInput v-model="editedWeight" @change="onWeightChange" class="input-field" />
+                <template v-if="dataStore.access.writable">
+                    <NumericTextInput :key="weightError" v-model="editedWeight" @change="onWeightChange" class="input-field" :disabled="savingWeight" />
+                    <input :key="selectedLink.parent.id + selectedLink.child.id" type="range"
+                        min="-1" max="1" step="0.01" :value="weightBase > 0 && editedWeight > 0 ? Math.log10(editedWeight / weightBase) : 0"
+                        title="Drag to scale from 0.1× to 10×. Release to save." aria-label="Scale connection weight" :aria-valuetext="String(editedWeight)"
+                        :disabled="savingWeight || weightBase <= 0" @input="previewWeight" @change="onWeightChange" />
+                    <small v-if="weightError" role="alert">{{ weightError }}</small>
+                </template>
+                <span v-else>{{ selectedLink.connection.weight }}</span>
+                <small v-if="sharePreview">{{ sharePreview }} of parent weight</small>
             </div>
 
             <div class="field-group">

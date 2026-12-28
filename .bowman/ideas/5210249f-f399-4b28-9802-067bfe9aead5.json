@@ -11,9 +11,9 @@
   ],
   "committedIn": [],
   "status": {
-    "state": "open",
-    "comment": "",
-    "date": 1795808141638
+    "state": "implemented",
+    "comment": "Select a graph arrow. The side panel slider scales the weight 0.1×–10× per drag with a live parent-share preview. Saves on release, restores on failure, hidden for read-only access. Nine focused graph tests and vue-tsc passed.",
+    "date": 1798495797426
   },
   "intrinsicValue": 0,
   "selfWeight": 1,

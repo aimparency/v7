@@ -15,16 +15,16 @@
   ],
   "committedIn": [],
   "status": {
-    "state": "open",
-    "comment": "Revived 2026-11-26 (Felix: ERC-8004 may be interesting again; the node as decider/visionary). First step of c0913eb6.",
-    "date": 1795650614047,
+    "state": "human-dependent",
+    "comment": "Which public node and operator should be registered, on what chain and with what spending limit? Before signing, confirm a public graph URL, scoped MCP endpoint and deployed Agent Card (5cc73338). The checkout has no published card identified. No registration transaction has been sent.",
+    "date": 1798495713362,
     "reviewedAt": 1784886078351
   },
   "intrinsicValue": 0,
   "cost": 2,
+  "realizedCostUsd": 0.074328,
   "selfWeight": 1,
   "duration": 1,
   "costVariance": 0,
-  "valueVariance": 0,
-  "realizedCostUsd": 0.074328
+  "valueVariance": 0
 }
