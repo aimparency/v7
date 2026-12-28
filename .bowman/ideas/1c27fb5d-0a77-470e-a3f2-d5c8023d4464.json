@@ -70,7 +70,8 @@
         2.03,
         0.32
       ],
-      "weight": 1.2341103471407011
+      "weight": 1.2341103471407011,
+      "reflection": "The fused ranking could demote an exact title below longer prefixes. A separate exact-title group fixed the regression while retaining score ordering among duplicates."
     }
   ],
   "supportedIdeas": [

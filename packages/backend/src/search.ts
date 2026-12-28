@@ -72,7 +72,10 @@ export async function searchIdeasRanked(rawProjectPath: string, query: string, i
       matchedBy: [...matchedBy]
     };
   });
-  results.sort((a, b) => b.score! - a.score!);
+  // An exact title is a lookup. Keep relevance and recency as tie breakers
+  // within each group. Explicit ID matches still take precedence below.
+  const exact = new Set(literal.filter(id => byId.get(id)!.text.trim().toLowerCase() === lowerQuery));
+  results.sort((a, b) => Number(exact.has(b.id)) - Number(exact.has(a.id)) || b.score! - a.score!);
 
   const idMatches = lowerQuery.length >= 8 && /^[0-9a-f-]+$/.test(lowerQuery)
     ? ideas.filter(idea => idea.id.startsWith(lowerQuery))

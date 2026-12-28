@@ -11,9 +11,9 @@
   ],
   "committedIn": [],
   "status": {
-    "state": "open",
-    "comment": "",
-    "date": 1795808247449
+    "state": "implemented",
+    "comment": "Reproduced with a settled Graph UI and two longer open titles in a fixture. Exact case-insensitive title matches now precede partial matches, after explicit ID prefixes. All 8 backend search tests and backend typecheck passed.",
+    "date": 1798495483516
   },
   "intrinsicValue": 0,
   "selfWeight": 1,

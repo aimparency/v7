@@ -99,3 +99,16 @@ test('an embedding goes stale when the idea text changes', async () => {
   // Status changes are not embedded: still current.
   assert.equal(await hasCurrentEmbeddingFor(projectPath, { ...original, status: { ...original.status, state: 'implemented' } }), true);
 });
+
+test('exact titles precede longer prefixes even when settled, after ID matches', async () => {
+  const ideas = [
+    idea('details', 'Graph UI details'),
+    idea('layout', 'Graph UI layout'),
+    idea('exact', 'Graph UI', { state: 'implemented', date: Date.now() - 365 * DAY }),
+    idea('hex', '8fe1aa4e'),
+    idea('8fe1aa4e-0000-4000-8000-000000000000', 'A different title')
+  ];
+  assert.equal((await searchIdeasRanked(projectPath, ' graph ui ', ideas))[0]!.id, 'exact');
+  assert.deepEqual(ids(await searchIdeasRanked(projectPath, '8fe1aa4e', ideas)).slice(0, 2),
+    ['8fe1aa4e-0000-4000-8000-000000000000', 'hex']);
+});
