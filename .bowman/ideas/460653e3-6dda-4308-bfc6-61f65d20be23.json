@@ -2,20 +2,20 @@
   "id": "460653e3-6dda-4308-bfc6-61f65d20be23",
   "text": "in the hook dropdown menu, maybe also add \"install hooks\"",
   "description": "help for installing hooks? Or wait, it's already an MCP function, right? Then that's fine and enough. cancel this then.",
+  "archived": false,
+  "color": "#666666",
   "tags": [],
   "supportingConnections": [],
   "supportedIdeas": [],
   "committedIn": [],
   "status": {
-    "state": "open",
-    "comment": "",
-    "date": 1796075403592
+    "state": "cancelled",
+    "comment": "The author requested cancellation if MCP already handles installation. install_hooks returns the setup guide and enable_continue_hook with agent installs the hook. Verified in packages/mcp/src/tools/hooks.ts and shared continuation tests.",
+    "date": 1798495673870
   },
   "intrinsicValue": 0,
   "selfWeight": 1,
   "duration": 1,
   "costVariance": 0,
-  "valueVariance": 0,
-  "archived": false,
-  "color": "#666666"
+  "valueVariance": 0
 }
