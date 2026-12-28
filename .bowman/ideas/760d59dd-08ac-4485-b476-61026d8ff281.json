@@ -22,7 +22,7 @@
   "committedIn": [],
   "status": {
     "state": "partially",
-    "comment": "Tested 12 scenarios with the live discountValue and profitability functions in scripts/experiments/ai-cost-timing.ts. 8 assertions passed. At 10% discount, waiting a year for AI cost to fall from 100 to 50 improves value/cost 81.82% yet loses 40.91 net units on a 1000-unit benefit. With a 200-unit benefit, waiting gains 31.82. Only 34/998 ideas have positive realizedCostUsd, an aggregate without payment dates. Preserve actuals. Next measure cost per accepted outcome on repeated comparable tasks before changing rankings.",
+    "comment": "Tested 12 scenarios with the live discountValue and profitability functions in scripts/experiments/ai-cost-timing.ts. 8 assertions passed. At 10% discount, waiting a year for AI cost to fall from 100 to 50 improves value/cost 81.82% yet loses 40.91 net units on a 1000-unit benefit. With a 200-unit benefit, waiting gains 31.82. Only 34/998 ideas have positive realizedCostUsd, an aggregate without payment dates. Preserve actuals. Next measure cost per accepted outcome on repeated comparable tasks before changing rankings.\nHistorical check: scripts/experiments/reprice-receipts.mjs reconciled 23 dated session allocations against 34/34 positive totals within $0.001 each. At 2026-12-28, $23.63 recorded becomes $22.14 assuming annual halving of AI costs, or $22.88 at 50% AI share. A flat price reproduces actuals. These are sensitivity scenarios, not measured savings.",
     "date": 1798496574618
   },
   "intrinsicValue": 0,
