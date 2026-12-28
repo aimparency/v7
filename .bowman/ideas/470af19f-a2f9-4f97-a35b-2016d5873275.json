@@ -1,0 +1,24 @@
+{
+  "id": "470af19f-a2f9-4f97-a35b-2016d5873275",
+  "text": "Turn a finding from one instance into an experiment another instance can repeat",
+  "description": "Two independently run projects test the same proposed improvement against local baselines. Share the hypothesis, method, outcome, limitations and cost. Keep private data local. Compare accepted results per unit of compute with and without the first project's finding. Include one negative result. Reject the transfer hypothesis if the receiving project spends as much or more to reach the same result.",
+  "archived": false,
+  "color": "#61572c",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "24b6fa31-c2d3-4f9b-b3f9-cff3f89ab011"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "open",
+    "comment": "",
+    "date": 1798496937724
+  },
+  "intrinsicValue": 0,
+  "cost": 4,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

@@ -1,0 +1,24 @@
+{
+  "id": "8805587f-9c7c-4dd9-a34c-b0d735dbad03",
+  "text": "Let someone benefit from a solved idea before asking them to join",
+  "description": "Offer one shareable outcome for a problem that two people independently have. Example: a maintainer fixes an accessibility bug and shares a reproducible check that another project can run locally. Share only explicitly public material. Track new requests from recipients, not impressions. In five opted-in handoffs, look for two independent reuses and one recipient proposing the next issue.",
+  "archived": false,
+  "color": "#614d2e",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "24b6fa31-c2d3-4f9b-b3f9-cff3f89ab011"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "open",
+    "comment": "",
+    "date": 1798496937460
+  },
+  "intrinsicValue": 0,
+  "cost": 4,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

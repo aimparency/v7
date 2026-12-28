@@ -88,6 +88,15 @@
       "weight": 5,
       "hypothesis": "At least one peer intent-graph tool has active users whose intents could be linked into Aimparency graphs, so a bridge brings participants into the network faster than building alone. Refuted if the comparison finds none with meaningful activity (e.g. every one under ~100 stars or weekly downloads and no outside contributors), or if their data models carry no value or connection information worth linking.",
       "reflection": "Did not hold (2026-11-22): the open intent-graph tools found have tens of downloads a month or single-digit stars; the space is crowded with experiments but has no user base to bridge to. The network has to grow from its own users (Commons Hub, Hack the Hub 96e9fc41), not from peers."
+    },
+    {
+      "ideaId": "24b6fa31-c2d3-4f9b-b3f9-cff3f89ab011",
+      "relativePosition": [
+        -3.72,
+        0.48
+      ],
+      "weight": 1,
+      "hypothesis": "When users can see what their compute achieved for a shared goal, some will fund the next attempt and take on operation themselves. Independently operated spaces can then contribute knowledge and compute beyond the capacity of one founder."
     }
   ],
   "supportedIdeas": [

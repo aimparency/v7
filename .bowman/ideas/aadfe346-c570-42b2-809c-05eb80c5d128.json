@@ -1,0 +1,24 @@
+{
+  "id": "aadfe346-c570-42b2-809c-05eb80c5d128",
+  "text": "Test whether a community can keep its instance running without Felix",
+  "description": "A willing group picks one recurring job, an operator, a monthly compute limit, and a fallback operator. Commons Hub (ec95c1ad) is a possible pilot, not a commitment. For 30 days Felix supplies no credentials, money, manual fixes or prompts. The group should recover from a planned interruption, accept at least two results and choose whether to fund the next month. Track every human intervention. If support is needed, record the missing capability before retrying.",
+  "archived": false,
+  "color": "#615d27",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "24b6fa31-c2d3-4f9b-b3f9-cff3f89ab011"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "open",
+    "comment": "",
+    "date": 1798496945347
+  },
+  "intrinsicValue": 0,
+  "cost": 5,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

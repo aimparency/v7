@@ -1,0 +1,24 @@
+{
+  "id": "40e600bb-f605-458f-9a5f-ffa3fae7a82b",
+  "text": "Let beneficiaries direct their next compute contribution to an idea they care about",
+  "description": "Pilot with capped local runs. Show one accepted outcome, model usage, real cost where known, outstanding uncertainty and next experiment. Offer stop or another explicitly bounded run in the contributor’s own account. Never transfer API keys. Test whether two of five recipients choose a second run after the first cap expires. Volunteer-computing research suggests project choice matters (https://www.mdpi.com/1999-5903/13/9/229). This is an analogy to test, not evidence of demand for Aimparency.",
+  "archived": false,
+  "color": "#615e28",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "24b6fa31-c2d3-4f9b-b3f9-cff3f89ab011"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "open",
+    "comment": "",
+    "date": 1798496937596
+  },
+  "intrinsicValue": 0,
+  "cost": 4,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

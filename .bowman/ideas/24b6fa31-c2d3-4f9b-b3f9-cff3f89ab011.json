@@ -1,0 +1,61 @@
+{
+  "id": "24b6fa31-c2d3-4f9b-b3f9-cff3f89ab011",
+  "text": "Grow the first Aimparency instance sustained by people who use its work",
+  "description": "Felix’s direction: people adopt Aimparency and contribute more compute until an independent instance starts to live. Proposed observable milestone: a community other than the original developer operates an instance for 30 days, chooses its own priorities, delivers useful work to at least two people, and covers the next month of inference and hosting through renewed voluntary contributions without Felix prompting, paying or rescuing it. Count operator time separately. An instance that needs daily instructions, consumes unrenewed credits or cannot pause when funding ends has not passed. A small initial trial tests the mechanism before fundraising or deployment.",
+  "archived": false,
+  "color": "#61502a",
+  "tags": [],
+  "supportingConnections": [
+    {
+      "ideaId": "8805587f-9c7c-4dd9-a34c-b0d735dbad03",
+      "relativePosition": [
+        -2.26,
+        -2.99
+      ],
+      "weight": 1,
+      "hypothesis": "Useful results travel between people who share a problem. Some recipients will bring their own problems into the graph without first having to learn Aimparency."
+    },
+    {
+      "ideaId": "40e600bb-f605-458f-9a5f-ffa3fae7a82b",
+      "relativePosition": [
+        0.53,
+        -3.71
+      ],
+      "weight": 1,
+      "hypothesis": "Choosing the next goal after seeing a concrete result will yield repeated voluntary compute contributions."
+    },
+    {
+      "ideaId": "470af19f-a2f9-4f97-a35b-2016d5873275",
+      "relativePosition": [
+        -2.93,
+        -2.34
+      ],
+      "weight": 1,
+      "hypothesis": "Sharing reproducible findings, including failures, lets the network solve more problems with each additional unit of compute. This is the intelligence claim beyond merely funding more agent hours."
+    },
+    {
+      "ideaId": "aadfe346-c570-42b2-809c-05eb80c5d128",
+      "relativePosition": [
+        3.61,
+        -1.02
+      ],
+      "weight": 1,
+      "hypothesis": "A second operator can reproduce the first instance’s useful behavior without inheriting the founder’s private context or access."
+    }
+  ],
+  "supportedIdeas": [
+    "27fde285-c130-46f4-93de-1b85d00e2da5"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "open",
+    "comment": "",
+    "date": 1798496924931
+  },
+  "intrinsicValue": 0,
+  "cost": 30,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}
