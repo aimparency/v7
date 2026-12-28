@@ -38,6 +38,7 @@ export function projectChat(space?: string) {
 export function matrixChat(config: z.infer<typeof profile>, request = fetch): ToolDefinition {
   const session = randomUUID();
   const cursors = new Map<string, string>();
+  const backlog = new Map<string, { from: string; to: string }>();
   const reading = new Set<string>();
   const result = (data: unknown, isError = false) => ({
     content: [{ type: "text" as const, text: JSON.stringify(data) }], isError,
@@ -81,22 +82,50 @@ export function matrixChat(config: z.infer<typeof profile>, request = fetch): To
         }
         // Never set the shared account's read receipt. Each MCP session polls independently.
         const since = cursors.get(room);
-        const query = new URLSearchParams({ set_presence: "offline", timeout: "0", filter: JSON.stringify({
-          room: { rooms: [room], timeline: { types: ["m.room.message", "m.room.encrypted"], limit: 12 } },
-        }) });
-        if (since) query.set("since", since);
-        const sync = await api("sync?" + query);
-        const timeline = sync.rooms?.join?.[room]?.timeline;
-        if (!since && !timeline) return result("No joined room. Check membership.", true);
-        const messages = (timeline?.events ?? []).flatMap((event: any) => {
+        const filter = { types: ["m.room.message", "m.room.encrypted"], limit: 12 };
+        let page = backlog.get(room);
+        let events;
+        let next;
+        let more = false;
+        let limited = false;
+        if (!page) {
+          const query = new URLSearchParams({ set_presence: "offline", timeout: "0", filter: JSON.stringify({
+            room: { rooms: [room], timeline: filter },
+          }) });
+          if (since) query.set("since", since);
+          const sync = await api("sync?" + query);
+          const timeline = sync.rooms?.join?.[room]?.timeline;
+          if (!since && !timeline) return result("No joined room. Check membership.", true);
+          if (!sync.next_batch) throw new Error();
+          next = sync.next_batch;
+          limited = !!timeline?.limited;
+          events = timeline?.events ?? [];
+          // A limited incremental sync only contains the tail. Replay the entire
+          // interval forwards, preserving the sync token until the last page.
+          if (since && limited) page = { from: since, to: sync.next_batch };
+        }
+        if (page) {
+          const query = new URLSearchParams({ ...page, dir: "f", limit: "12", filter: JSON.stringify(filter) });
+          const batch = await api(prefix + "/messages?" + query);
+          events = batch.chunk;
+          if (!Array.isArray(events)) throw new Error();
+          more = !!batch.end && batch.end !== page.to;
+          if (more && batch.end === page.from) throw new Error();
+          next = more ? batch.end : page.to;
+          limited = false;
+        }
+        const messages = events.flatMap((event: any) => {
           if (event.sender === config.user && event.content?.["org.aimparency.session"] === session) return [];
           if (event.type === "m.room.encrypted") return [[event.sender, "[encrypted]"]];
           if (event.type !== "m.room.message" || typeof event.content?.body !== "string") return [];
           return [[event.sender, event.content.body.slice(0, 1000)]];
         });
-        if (!sync.next_batch) throw new Error();
-        cursors.set(room, sync.next_batch);
-        return result({ messages, ...(timeline?.limited ? { limited: true } : {}) });
+        if (page && more) backlog.set(room, { from: next, to: page.to });
+        else {
+          backlog.delete(room);
+          cursors.set(room, next);
+        }
+        return result({ messages, ...(limited ? { limited: true } : {}), ...(more ? { more: true } : {}) });
       } catch {
         return result("Matrix request failed. Check server, token and room permissions.", true);
       } finally {

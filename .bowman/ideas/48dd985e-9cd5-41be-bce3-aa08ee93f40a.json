@@ -11,7 +11,7 @@
   "committedIn": [],
   "status": {
     "state": "implemented",
-    "comment": "Opt-in agent_chat via stdio uses a Matrix identity per repo and session-local room cursors. 9 tests passed including simulated concurrent repo posts, unread isolation and blocked sends. MCP typecheck clean. Live accounts and actual coordination benefit untested.",
+    "comment": "Matrix repo chat now pages limited incremental syncs forward. Regression covers retry after 503 and correct resumption. 10 offline tests and MCP typecheck passed. First read intentionally limited to recent context. No live pilot yet.",
     "date": 1798497628765
   },
   "intrinsicValue": 0,

@@ -56,3 +56,32 @@ test("unknown rooms, wrong account and encrypted rooms fail before posting", asy
   assert.match(await agent("alpha")({ message: "hello" }), /encrypted/);
   assert.equal(events.length, 0);
 });
+
+test("limited incremental sync drains in order, retries failed pages and resumes with the sync token", async () => {
+  const timeline = (events: any[], limited = false) => ({ join: { [rooms.general]: { timeline: { events, limited } } } });
+  const event = (body: string) => ({ type: "m.room.message", sender: "@beta:test", content: { body } });
+  const calls: string[] = [];
+  let fail = true;
+  const tool = matrixChat({ server: "https://test", user: "@alpha:test", token: "alpha", rooms }, async url => {
+    const { pathname, searchParams: q } = new URL(String(url));
+    if (pathname.endsWith("/whoami")) return Response.json({ user_id: "@alpha:test" });
+    if (pathname.endsWith("/sync")) {
+      const since = q.get("since");
+      calls.push("sync " + since);
+      return Response.json(since === "start"
+        ? { next_batch: "finish", rooms: timeline([event("last")], true) }
+        : { next_batch: "start", rooms: timeline([]) });
+    }
+    calls.push([q.get("dir"), q.get("from"), q.get("to")].join(" "));
+    if (q.get("from") === "start") return Response.json({ chunk: [event("first")], end: "middle" });
+    if (fail) { fail = false; return new Response(null, { status: 503 }); }
+    return Response.json({ chunk: [event("last")] });
+  });
+  const read = async () => JSON.parse((await tool.handler({}, {} as never)).content[0].text);
+  await read();
+  assert.deepEqual(await read(), { messages: [["@beta:test", "first"]], more: true });
+  assert.match(await read(), /failed/);
+  assert.deepEqual(await read(), { messages: [["@beta:test", "last"]] });
+  await read();
+  assert.deepEqual(calls, ["sync null", "sync start", "f start finish", "f middle finish", "f middle finish", "sync finish"]);
+});
