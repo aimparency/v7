@@ -1,3 +1,5 @@
+import { shortIds } from "./id-prefixes.js";
+import { singleLine } from "./tree.js";
 import { calculateIdeaValues, defaultIdeaCost, resolveWorkPhase, selectWorkCandidates, whatIf, type Phase, type WhatIfChange } from "shared";
 import { linkedSpaceCandidates } from "./linked-ranking.js";
 import { SPACE_TOOL_PROPERTY } from "../constants.js";
@@ -211,20 +213,21 @@ export const navigationTools: ToolDefinition[] = [
             path: result.path.map((p) => ({ id: p.id, name: p.name, parent: p.parent })),
             activeLevel: result.activeLevel,
             activePhase: result.activePhase ? { id: result.activePhase.id, name: result.activePhase.name } : null,
-          }, null, 2),
+          }),
         }],
       };
     },
   },
   {
     name: "list_ideas",
-    description: "List all ideas. Filter by status, phaseId, floating (no phase AND no parents — orphans to reparent), or uncommitted (not in any phase). An idea with a parent needs no phase: it already contributes through that parent, so uncommitted is a normal resting state, not a gap. Use uncommitted=true with status=open to browse that backlog; commit_idea_to_phase only what you intend to act on in the phase.",
+    description: "Filter ideas. Floating means no parent or phase. Uncommitted means no phase, normal for children. Commit only planned work. Compact returns ID, state and title per line.",
     inputSchema: {
       type: "object",
       properties: {
         space: SPACE_TOOL_PROPERTY,
         status: { type: ["string", "array"], items: { type: "string" } },
         phaseId: { type: "string" },
+        compact: { type: "boolean" },
         floating: { type: "boolean" },
         uncommitted: { type: "boolean" },
         limit: { type: "number" },
@@ -242,8 +245,13 @@ export const navigationTools: ToolDefinition[] = [
         limit: args.limit as number | undefined,
         offset: args.offset as number | undefined,
       });
+      if (args.compact === true) {
+        const short = await shortIds(trpcClient, args.space as string, ideas.map(i => i.id));
+        const lines = ideas.map(i => `${short(i.id)}  ${i.status.state}  ${singleLine(i.text)}`);
+        return { content: [{ type: "text", text: lines.join("\n") || "No ideas." }] };
+      }
       return {
-        content: [{ type: "text", text: JSON.stringify(ideas.map(formatIdea), null, 2) }],
+        content: [{ type: "text", text: JSON.stringify(ideas.map(formatIdea)) }],
       };
     },
   },
@@ -319,7 +327,7 @@ export const navigationTools: ToolDefinition[] = [
         return {
             content: [{
                 type: "text",
-                text: JSON.stringify(result, null, 2)
+                text: JSON.stringify(result)
             }]
         };
     },
@@ -367,7 +375,7 @@ export const navigationTools: ToolDefinition[] = [
             })),
             topBefore: result.topBefore.map((id) => ({ id, text: text.get(id) })),
             topAfter: result.topAfter.map((id) => ({ id, text: text.get(id) }))
-          }, null, 2)
+          })
         }],
       };
     },

@@ -48,3 +48,20 @@ export async function expandIdPrefixes<T extends Record<string, unknown>>(args: 
   }
   return walk(args, "", (value) => matches[value]![0]!) as T;
 }
+
+/** Use the same namespace as expandIdPrefixes, including archived ideas. */
+export async function shortIds(client: Pick<BackendClient, "space">, space: string, ids: string[]) {
+  const prefixes = [...new Set(ids.map(id => id.slice(0, 8)))];
+  const matches: Record<string, string[]> = {};
+  for (let i = 0; i < prefixes.length; i += 100) {
+    Object.assign(matches, await client.space.idsBeginningWith.query({ space, prefixes: prefixes.slice(i, i + 100) }));
+  }
+  return (id: string) => {
+    const candidates = matches[id.slice(0, 8)] ?? [];
+    let length = 8;
+    while (length < id.length && candidates.some(other =>
+      other !== id && other.toLowerCase().startsWith(id.slice(0, length).toLowerCase())
+    )) length++;
+    return id.slice(0, length);
+  };
+}

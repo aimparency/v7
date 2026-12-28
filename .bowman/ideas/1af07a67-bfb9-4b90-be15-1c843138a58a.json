@@ -1,0 +1,24 @@
+{
+  "id": "1af07a67-bfb9-4b90-be15-1c843138a58a",
+  "text": "Merge idea spaces",
+  "description": "Copy a source idea space into the open space after previewing and confirming. Preserve ideas, archives, connections and phase commitments in the copy, with distinct IDs for the imported records. Keep the source available as its own space.",
+  "archived": false,
+  "color": "#50662d",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "fe8b6496-588c-4439-8a39-056dab245c4f"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "implemented",
+    "comment": "Added Merge idea space beside Spin-off on the graph, with the same preview and confirmation available in Space settings → Import and through the merge_idea_space MCP tool. Verified the toolbar placement and a full merge between temporary spaces in Chromium. The focused backend, settings, App and MCP tests also passed.",
+    "date": 1797150175805
+  },
+  "intrinsicValue": 0,
+  "cost": 1,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

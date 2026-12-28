@@ -112,6 +112,14 @@
       ],
       "weight": 1,
       "hypothesis": "Invalid states are invisible graph defects; refusing them at the API keeps every status-based rule trustworthy."
+    },
+    {
+      "ideaId": "1af07a67-bfb9-4b90-be15-1c843138a58a",
+      "relativePosition": [
+        0.7,
+        -3.68
+      ],
+      "weight": 1
     }
   ],
   "supportedIdeas": [

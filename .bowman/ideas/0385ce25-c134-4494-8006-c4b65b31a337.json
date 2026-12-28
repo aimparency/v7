@@ -1,0 +1,23 @@
+{
+  "id": "0385ce25-c134-4494-8006-c4b65b31a337",
+  "text": "Idea search in UI shows longer results first on exact match.",
+  "description": "\"graph ui\"\n\nLists an idea called \"graph ui\" only after 2 others that also start with \"graph ui\"",
+  "archived": false,
+  "color": "#2d665f",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "1c27fb5d-0a77-470e-a3f2-d5c8023d4464"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "open",
+    "comment": "",
+    "date": 1795808247449
+  },
+  "intrinsicValue": 0,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

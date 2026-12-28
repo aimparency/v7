@@ -505,7 +505,9 @@ watch(() => [
   graphUIStore.selectedLink,
   graphUIStore.graphColorMode,
   graphUIStore.graphPanelWidth,
-  graphUIStore.graphShowLabels
+  graphUIStore.graphShowLabels,
+  graphUIStore.branchSteps,
+  graphUIStore.branchOverrides
 ], () => {
   if (projectStore.projectPath) {
     uiStore.scheduleProjectUIStatePersist()

@@ -1,0 +1,46 @@
+import { test, expect } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { seedProject, openProject } from './test-utils'
+
+test('graph depth, branch expansion, collapse and reset', async ({ page }) => {
+  const space = mkdtempSync(join(tmpdir(), 'aim-branches-'))
+  try {
+    const ids = Array.from({ length: 4 }, () => randomUUID())
+    seedProject(space, { ideas: ids.map((id, i) => ({
+      id, text: 'Node ' + i,
+      supportedIdeaIds: ids.slice(Math.max(0, i - 1), i),
+      supportingIdeaIds: ids.slice(i + 1, i + 2)
+    })) })
+    await openProject(page, space)
+    if (!await page.locator('.graph-view').isVisible()) await page.keyboard.press('g')
+    const depth = page.getByLabel('Graph depth')
+    const count = page.locator('.branch-controls span')
+    await depth.selectOption('1')
+    await expect(count).toHaveText('2 / 4')
+    const position = (i: number) => page.evaluate(i =>
+      (window as any).__aimparencyGraph.getNodeClientPosition('Node ' + i), i)
+    await expect.poll(() => position(2)).toBeNull()
+    await expect.poll(async () => {
+      const first = await position(1)
+      await page.waitForTimeout(100)
+      const second = await position(1)
+      return first && second && Math.hypot(first.x - second.x, first.y - second.y) < 1
+    }, { timeout: 10000 }).toBe(true)
+    const { x, y } = await position(1)
+    await page.mouse.click(x, y)
+    await expect(count).toHaveText('3 / 4')
+    await expect.poll(() => position(2)).not.toBeNull()
+    await page.locator('.branch-controls').getByText('Collapse').click()
+    await expect(count).toHaveText('2 / 4')
+    await depth.selectOption('2')
+    await expect(count).toHaveText('3 / 4')
+    await depth.selectOption('0')
+    await expect.poll(() => position(3)).not.toBeNull()
+  } finally {
+    await page.close()
+    rmSync(space, { recursive: true, force: true })
+  }
+})

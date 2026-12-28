@@ -30,3 +30,18 @@
 - Migrations must be idempotent; give them a `pending` check when legacy data
   can return through git after the upgrade.
 - Before merging, run `pnpm verify:migration <repo>` on real projects.
+
+## MCP interface
+
+- Keep tool descriptions and results short. Put shared conventions in server
+  instructions and keep tool-specific constraints beside the relevant field.
+- Extend an existing tool when the operation is the same. Reuse argument names,
+  defaults and output conventions. Preserve existing JSON shapes.
+- For navigation, use reusable unique ID prefixes, one line per entry, explicit
+  truncation and optional detail. Keep mutation safeguards and evidence visible.
+- Measure catalog and representative result sizes when changing the interface.
+  The MCP catalog test tracks UTF-8 bytes as a dependency-free regression check.
+
+## Clarification
+
+- Ask open-ended questions without preset answer options.

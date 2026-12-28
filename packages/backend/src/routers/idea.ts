@@ -232,6 +232,18 @@ export const ideaRouter = t.router({
       });
     }),
 
+  // Navigation needs only titles, states and ordered edges. Keep full records
+  // (descriptions, history, evidence, etc.) on the server.
+  treeIndex: delayedProcedure
+    .input(z.object({ space: spaceAddress }))
+    .query(async ({ input }) => {
+      const ideas = await listIdeas(input.space, false)
+      return ideas.map(idea => ({
+        id: idea.id, title: idea.text, state: idea.status.state,
+        children: idea.supportingConnections.map(edge => edge.ideaId)
+      }))
+    }),
+
   list: delayedProcedure
     .input(z.object({
       space: spaceAddress,

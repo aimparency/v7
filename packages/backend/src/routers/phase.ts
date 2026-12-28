@@ -6,7 +6,7 @@ import { currentPhaseCursors, isInPhaseSubtree, type Phase } from 'shared';
 import { assertWritableBowman, bowmanWriteBlocker } from 'shared/bowman-migration';
 import { t, delayedProcedure } from '../trpc.js';
 import { emitChange } from '../change-events.js';
-import { readPhase, listPhases, writePhase, updatePhase } from '../storage/phases.js';
+import { readPhase, listPhases, phaseTreeIndex, writePhase, updatePhase } from '../storage/phases.js';
 import { readProjectMeta, updateProjectMeta } from '../storage/project.js';
 import { normalizeProjectPath } from '../project-path.js';
 import { entityFile } from '../storage/json.js';
@@ -79,6 +79,10 @@ export const phaseRouter = t.router({
     .query(async ({ input }) => {
       return await readPhase(input.space, input.phaseId);
     }),
+
+  treeIndex: delayedProcedure
+    .input(z.object({ space: spaceAddress, includeIdeas: z.boolean().default(false) }))
+    .query(({ input }) => phaseTreeIndex(input.space, input.includeIdeas)),
 
   list: delayedProcedure
     .input(z.object({

@@ -4,7 +4,6 @@ import type { BackendClient } from "../client.js";
 import { TOOLS } from "./catalog.js";
 import type { ToolDefinition } from "./types.js";
 import { reportToolActivity } from "../activity.js";
-import { SPACE_DIRECTION } from "../constants.js";
 import { expandIdPrefixes, IdPrefixError } from "./id-prefixes.js";
 
 export { verificationHintForIdea, ideaCreationConfirmationToken } from "./ideas.js";
@@ -31,7 +30,7 @@ export function toolForSpace(tool: ToolDefinition, space: string | undefined): P
     inputSchema: {
       ...inputSchema,
       required: inputSchema.required.filter((property) => property !== "space"),
-      properties: { ...inputSchema.properties, space: { type: "string", description: `Leave out to work on this session's space "${space}"; name another space to work there. ${SPACE_DIRECTION}` } },
+      properties: { ...inputSchema.properties, space: { type: "string", description: `Path or name. Default: ${space}` } },
     },
   };
 }
@@ -57,12 +56,24 @@ export function registerTools(server: Server, trpcClient: BackendClient, space?:
   }));
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { name } = request.params;
-    const args = argumentsWithSpace(request.params.arguments, space);
+    const { name, arguments: given } = request.params;
     try {
       const tool = (await sessionTools()).find((candidate) => candidate.name === name);
       if (!tool) throw new Error(`Unknown tool: ${name}`);
-      if (!args) throw new Error("Arguments are required for tool calls");
+      // An older schema may name a different space. Stop before applying the session default.
+      if (tool.inputSchema.properties?.space && given?.space === undefined &&
+          (given?.graph !== undefined || given?.projectPath !== undefined)) {
+        return {
+          content: [{ type: "text", text: `Outdated arguments for ${name}. Refresh the Aimparency MCP connection and retry with "space".` }],
+          isError: true,
+        };
+      }
+      // MCP allows clients to omit arguments entirely for a default view.
+      if (!given && tool.inputSchema.required?.some(key => key !== "space")) {
+        throw new Error("Arguments are required for tool calls");
+      }
+      const args = argumentsWithSpace(given ?? {}, space);
+      if (!args || (tool.inputSchema.required?.includes("space") && !args.space)) throw new Error("space is required");
       // Ideas and phases may be named by the beginning of their id.
       const expanded = await expandIdPrefixes(args, trpcClient);
       const result = await tool.handler(expanded, trpcClient);

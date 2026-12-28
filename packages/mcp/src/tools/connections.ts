@@ -25,13 +25,13 @@ export function connectionInputSchema(description: string, parentEdge = false) {
           properties: {
             ideaId: { type: "string" },
             weight: { type: "number", description: "Raw relative weight; prefer share" },
-            share: { type: "number", description: "Percent of the parent's value this child carries (0-100]; sets the weight. Other children keep their proportions, the parent keeps what children don't take as its loop share" },
+            share: { type: "number", description: "Child % of parent (0-100]. Preserves sibling ratios. Parent keeps remainder." },
             ...(parentEdge ? {
-              siblingShares: { type: "object", additionalProperties: { type: "number" }, description: "Percent for other children of this parent, by idea id" },
+              siblingShares: { type: "object", additionalProperties: { type: "number" }, description: "Sibling % by idea ID" },
               loopShare: { type: "number", description: "Percent this parent keeps for its own work [0-100]" },
             } : {}),
-            hypothesis: { type: "string", description: "A claim that could fail: the effect the child should have on the parent. Omit it for mere grouping or a restatement of the child" },
-            reflection: { type: "string", description: "Whether the hypothesis held: how the child actually contributed, once it is settled" },
+            hypothesis: { type: "string", description: "Testable effect on parent. Omit for grouping." },
+            reflection: { type: "string", description: "Observed effect on parent once settled" },
           },
           required: ["ideaId"],
         },

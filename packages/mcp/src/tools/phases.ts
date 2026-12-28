@@ -1,3 +1,4 @@
+import { phaseTreeTool } from "./phase-tree.js";
 import { SPACE_TOOL_PROPERTY } from "../constants.js";
 import type { BackendInputs } from "../client.js";
 import type { ToolDefinition } from "./types.js";
@@ -76,6 +77,7 @@ export function resolvePhasePlacement(
 }
 
 export const phaseTools: ToolDefinition[] = [
+  phaseTreeTool,
   {
     name: "list_phases",
     description: "List phases in order. parentPhaseId → its children; omitted → all phases.",
@@ -96,7 +98,7 @@ export const phaseTools: ToolDefinition[] = [
         content: [
           {
             type: "text",
-            text: JSON.stringify(phases, null, 2),
+            text: JSON.stringify(phases),
           },
         ],
       };
@@ -124,7 +126,7 @@ export const phaseTools: ToolDefinition[] = [
         content: [
           {
             type: "text",
-            text: JSON.stringify(phases, null, 2),
+            text: JSON.stringify(phases),
           },
         ],
       };

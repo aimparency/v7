@@ -1,0 +1,21 @@
+{
+  "id": "460653e3-6dda-4308-bfc6-61f65d20be23",
+  "text": "in the hook dropdown menu, maybe also add \"install hooks\"",
+  "description": "help for installing hooks? Or wait, it's already an MCP function, right? Then that's fine and enough. cancel this then.",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [],
+  "committedIn": [],
+  "status": {
+    "state": "open",
+    "comment": "",
+    "date": 1796075403592
+  },
+  "intrinsicValue": 0,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0,
+  "archived": false,
+  "color": "#666666"
+}

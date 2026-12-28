@@ -12,6 +12,8 @@ export type PersistedGraphViewState = {
   graphColorMode: GraphColorMode
   graphPanelWidth: number
   graphShowLabels: boolean
+  branchSteps?: number
+  branchOverrides?: Record<string, boolean>
 }
 
 export type PhaseFilter = {
@@ -35,7 +37,7 @@ export function findConnectionBetween(
   return null
 }
 
-type GraphUIState = PersistedGraphViewState & {
+type GraphUIState = Required<PersistedGraphViewState> & {
   pendingDeleteIdeaId: string | null
   pendingDeleteLink: { parentId: string; childId: string } | null
   phaseFilter: PhaseFilter | null
@@ -54,6 +56,8 @@ export const useGraphUIStore = defineStore('ui-graph', {
     graphColorMode: 'custom',
     graphPanelWidth: 300,
     graphShowLabels: true,
+    branchSteps: 0,
+    branchOverrides: {},
     phaseFilter: null,
     spinOffPreviewRootIds: [],
     spinOffPreviewPrevMode: null
@@ -66,12 +70,16 @@ export const useGraphUIStore = defineStore('ui-graph', {
         selectedLink: this.selectedLink,
         graphColorMode: this.graphColorMode,
         graphPanelWidth: this.graphPanelWidth,
+        branchSteps: this.branchSteps,
+        branchOverrides: this.branchOverrides,
         graphShowLabels: this.graphShowLabels
       }
     },
 
     applyPersistedGraphViewState(state?: Partial<GraphUIState> | null) {
       if (!state) return
+      this.branchSteps = [1, 2, 3].includes(state.branchSteps ?? 0) ? state.branchSteps! : 0
+      this.branchOverrides = state.branchOverrides ?? {}
       this.graphSelectedIdeaId = state.graphSelectedIdeaId ?? null
       this.selectedLink = state.selectedLink ?? null
       if (state.graphColorMode) {
@@ -100,6 +108,8 @@ export const useGraphUIStore = defineStore('ui-graph', {
     },
 
     resetForNewProject() {
+      this.branchSteps = 0
+      this.branchOverrides = {}
       this.clearGraphSelection()
       this.deselectLink()
       this.phaseFilter = null

@@ -107,9 +107,28 @@ export async function reconcilePhaseTree(rawProjectPath: string): Promise<string
 // tree structure via rootPhaseIds / childPhaseIds instead of calling listPhases
 // on the hot path.
 export async function listPhases(rawProjectPath: string, parentPhaseId?: string | null): Promise<Phase[]> {
+  const index = await readPhaseIndex(rawProjectPath);
+  if (!index) return [];
+  return parentPhaseId === undefined ? index.phases : index.siblings(parentPhaseId);
+}
+
+export async function phaseTreeIndex(space: string, includeIdeas: boolean) {
+  const index = await readPhaseIndex(space);
+  if (!index) return { roots: [], nodes: [] };
+  return {
+    roots: index.siblings(null).map(p => p.id),
+    nodes: index.phases.map(p => ({
+      id: p.id, title: p.name, count: p.commitments.length,
+      children: index.siblings(p.id).map(child => child.id),
+      ...(includeIdeas ? { details: p.commitments } : {})
+    }))
+  };
+}
+
+async function readPhaseIndex(rawProjectPath: string) {
   const projectPath = normalizeProjectPath(rawProjectPath);
   const phasesDir = path.join(projectPath, 'phases');
-  if (!await fs.pathExists(phasesDir)) return [];
+  if (!await fs.pathExists(phasesDir)) return null;
   
   const files = (await fs.readdir(phasesDir)).filter((file) => file.endsWith('.json'));
   const legacyPhaseIds = new Set<string>();
@@ -136,36 +155,18 @@ export async function listPhases(rawProjectPath: string, parentPhaseId?: string 
     childrenByParent.set(phase.parent, bucket);
   }
 
-  if (parentPhaseId === undefined) {
-    // Same as readPhase: legacy phases only carry the `parent` backlink.
-    return allPhases.map((phase) => legacyPhaseIds.has(phase.id)
-      ? {
-          ...phase,
-          childPhaseIds: [...(childrenByParent.get(phase.id) ?? [])].sort(compareLegacyPhaseOrder).map((child) => child.id)
-        }
-      : phase);
+  for (const id of legacyPhaseIds) {
+    const phase = phaseMap.get(id);
+    if (phase) phase.childPhaseIds = [...(childrenByParent.get(id) ?? [])]
+      .sort(compareLegacyPhaseOrder).map(child => child.id);
   }
 
-  const siblingPhases = childrenByParent.get(parentPhaseId ?? null) ?? [];
-  const orderedIdsFromTree =
-    parentPhaseId === null
-      ? (meta.rootPhaseIds ?? []).filter((id) => {
-          const phase = phaseMap.get(id);
-          return phase && phase.parent === null;
-        })
-      : (phaseMap.get(parentPhaseId)?.childPhaseIds ?? []).filter((id) => {
-          const child = phaseMap.get(id);
-          return child && child.parent === parentPhaseId;
-        });
-
-  const orderedSet = new Set(orderedIdsFromTree);
-  const missingSiblingIds = siblingPhases
-    .map((phase) => phase.id)
-    .filter((id) => !orderedSet.has(id));
-
-  const orderedIds = [...orderedIdsFromTree, ...missingSiblingIds];
-
-  return orderedIds
-    .map((id) => phaseMap.get(id))
-    .filter((phase): phase is Phase => !!phase && phase.parent === parentPhaseId);
+  function siblings(parentId: string | null): Phase[] {
+    const saved = parentId === null ? meta.rootPhaseIds : phaseMap.get(parentId)?.childPhaseIds;
+    const ids = new Set(saved);
+    for (const phase of childrenByParent.get(parentId) ?? []) ids.add(phase.id);
+    return [...ids].map(id => phaseMap.get(id))
+      .filter((phase): phase is Phase => !!phase && phase.parent === parentId);
+  }
+  return { phases: allPhases, siblings };
 }

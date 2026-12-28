@@ -1,0 +1,23 @@
+{
+  "id": "5210249f-f399-4b28-9802-067bfe9aead5",
+  "text": "implement connection weight scaling through graph UI.",
+  "description": "maybe click and drag on a selected relation scales its weight",
+  "archived": false,
+  "color": "#66322d",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "6bbb740c-2281-4dbb-83c8-a391e626312a"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "open",
+    "comment": "",
+    "date": 1795808141638
+  },
+  "intrinsicValue": 0,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

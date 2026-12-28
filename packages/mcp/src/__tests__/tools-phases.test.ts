@@ -162,3 +162,59 @@ test('MCP Tools - create_phase resolves relative placement constraints', async (
   assert.equal(phases.some((phase: any) => phase.name === 'Missing reference'), false);
   assert.equal(phases.some((phase: any) => phase.name === 'Ambiguous reference'), false);
 });
+
+test('get_phase_tree preserves order, limits output and accepts displayed IDs', async () => {
+  const server = new MockServer();
+  const space = ctx.projectPath;
+  registerTools(server as any, createCallerProxy(caller) as any, space);
+  const tree = async (args = {}) => (await server.callTool('get_phase_tree', args)).content[0].text;
+  assert.equal(await tree(), 'No phases.');
+  const create = (name: string, parent: string | null = null) =>
+    caller.phase.create({ space, phase: { name, parent, order: 0 } });
+  const last = await create('Last');
+  const root = await create('Year');
+  const second = await create('Q2', root.id);
+  const first = await create('Q1', root.id);
+  const jan = await create('January', first.id);
+  const idea = await caller.idea.createFloatingIdea({
+    space, idea: { text: 'Plan trip', status: { state: 'open', comment: '', date: Date.now() } }
+  });
+  await caller.idea.commitToPhase({ space, phaseId: first.id, ideaId: idea.id });
+  const compact = await caller.phase.treeIndex({ space });
+  assert.equal(compact.nodes.find(node => node.id === first.id)?.count, 1);
+  assert.ok(!JSON.stringify(compact).includes(idea.id));
+  const lines = [
+    root.id.slice(0, 8) + '  Year',
+    '  ' + first.id.slice(0, 8) + '  Q1 [1]',
+    '    ' + jan.id.slice(0, 8) + '  January',
+    '  ' + second.id.slice(0, 8) + '  Q2',
+    last.id.slice(0, 8) + '  Last',
+  ];
+  assert.equal(await tree({ phaseId: null, maxLines: 5 }), lines.join('\n'));
+  assert.equal(await tree({ depth: 2 }), [lines[0], lines[1] + ' (+1 phase)', ...lines.slice(3)].join('\n'));
+  assert.equal(await tree({ phaseId: first.id.slice(0, 8), includeIdeas: true }),
+    [lines[1].trim(), '  - Plan trip', lines[2].slice(2)].join('\n'));
+  const limited = (await tree({ maxLines: 2 })).split('\n');
+  assert.equal(limited.length, 2);
+  assert.match(limited[1], /truncated/);
+  assert.match(await tree({ depth: 0 }), /positive integer/);
+});
+
+test('phase query finds deep matches with ancestry and respects subtree scope', async () => {
+  const server = new MockServer();
+  const space = ctx.projectPath;
+  registerTools(server as any, createCallerProxy(caller) as any, space);
+  let parent: string | null = null;
+  const path = [];
+  for (const name of ['Year', 'Quarter', 'January', 'Week one']) {
+    const phase = await caller.phase.create({ space, phase: { name, parent } });
+    path.push('  '.repeat(path.length) + phase.id.slice(0, 8) + '  ' + name);
+    parent = phase.id;
+  }
+  const other = await caller.phase.create({ space, phase: { name: 'Other' } });
+  const query = 'WEEK';
+  const found = await server.callTool('get_phase_tree', { query });
+  assert.equal(found.content[0].text, path.join('\n'));
+  const scoped = await server.callTool('get_phase_tree', { query, phaseId: other.id });
+  assert.equal(scoped.content[0].text, 'No matching phases.');
+});

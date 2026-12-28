@@ -1,3 +1,4 @@
+import { SPACE_DIRECTION } from "./constants.js";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { registerResources } from "./resources.js";
 import { registerTools } from "./tools/index.js";
@@ -12,6 +13,7 @@ export function createMcpServer(trpc: BackendClient, space?: string) {
       version: "1.0.0",
     },
     {
+      instructions: `${SPACE_DIRECTION} Idea and phase IDs accept unique UUID prefixes. Use get_idea_tree or get_phase_tree for compact navigation.`,
       capabilities: {
         resources: {},
         tools: {},

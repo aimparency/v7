@@ -466,7 +466,7 @@ const handleLogKeydown = (event: KeyboardEvent) => {
 
 watch(provider, () => {
   if (provider.value === 'nvidia') {
-    if (!model.value || model.value.includes('claude')) model.value = DEFAULT_LOOP_MODEL
+    if (!model.value || model.value.includes('claude') || model.value === 'openrouter/free') model.value = DEFAULT_LOOP_MODEL
     baseUrl.value = 'https://integrate.api.nvidia.com/v1'
   } else if (provider.value === 'openrouter') {
     if (!model.value || model.value === DEFAULT_LOOP_MODEL) model.value = 'anthropic/claude-sonnet-4.6'
@@ -620,6 +620,10 @@ onUnmounted(() => {
           <label class="field">
             <span>Model</span>
             <input v-model="model" spellcheck="false" @input="configDirty = true">
+            <button v-if="provider === 'openrouter'" type="button" @click="model = 'openrouter/free'; configDirty = true">
+              Use free router
+            </button>
+            <small v-if="provider === 'openrouter' && model === 'openrouter/free'">Model varies by request. Check role overrides for paid models.</small>
           </label>
           <label class="field wide">
             <span>Base URL</span>

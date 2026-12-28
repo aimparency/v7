@@ -8,6 +8,26 @@ This package is an optional integration. The main open source product story is s
 2. open a local repo or workspace in the browser UI
 3. optionally connect an MCP client to that same local backend
 
+## Compact navigation
+
+In a session bound to a space, omit `space`. Otherwise pass an absolute project path or server space name.
+Use displayed ID prefixes directly in subsequent calls.
+
+| Call | Result |
+| --- | --- |
+| `get_phase_tree({"query":"Januar"})` | Matching phase names with their ancestor paths |
+| `get_phase_tree({"phaseId":"507e51d3","includeIdeas":true})` | Subtree with committed idea titles |
+| `get_idea_tree({"depth":2})` | Root ideas and their children, with ID, state and title |
+| `get_idea_tree({"ideaId":"a12bc345","query":"layout"})` | Matching paths within one idea subtree |
+| `list_ideas({"status":"open","compact":true,"limit":20})` | Filtered ID, state and title rows |
+
+Trees show three levels by default, counting the starting node. A case-insensitive
+title substring query searches all levels unless you set `depth`. A depth limit
+collapses deeper paths. `maxLines` defaults to 1000 and includes any truncation
+notice. `[n]` counts direct phase commitments, `(+n)` counts hidden children,
+and `↩` points to a previously expanded idea. Use `get_idea` for full details.
+The default list tools still return JSON.
+
 ## Architecture
 
 The MCP server acts as a **tRPC client** to the existing Aimparency backend:

@@ -1,3 +1,4 @@
+import { ideaTreeTool } from "./idea-tree.js";
 import { calculateIdeaValues, childBrief, defaultIdeaCost, INITIAL_STATES, isSettledState, missionPathsToRoot } from "shared";
 import { IDEA_STATES_DESCRIPTION, SPACE_TOOL_PROPERTY } from "../constants.js";
 import type { BackendClient, BackendInputs } from "../client.js";
@@ -132,6 +133,7 @@ export async function ideaContext(trpcClient: BackendClient, projectPath: string
 }
 
 export const ideaTools: ToolDefinition[] = [
+  ideaTreeTool,
   {
     name: "get_idea",
     description: "Get one idea's raw fields by ID. To orient before working on it, prefer get_idea_context.",
@@ -153,7 +155,7 @@ export const ideaTools: ToolDefinition[] = [
         content: [
           {
             type: "text",
-            text: JSON.stringify(formatIdea(idea), null, 2),
+            text: JSON.stringify(formatIdea(idea)),
           },
         ],
       };
@@ -173,7 +175,7 @@ export const ideaTools: ToolDefinition[] = [
     handler: async (args, trpcClient) => ({
       content: [{
         type: "text",
-        text: JSON.stringify(await ideaContext(trpcClient, args.space as string, args.ideaId as string), null, 2),
+        text: JSON.stringify(await ideaContext(trpcClient, args.space as string, args.ideaId as string)),
       }],
     }),
   },
@@ -210,7 +212,7 @@ export const ideaTools: ToolDefinition[] = [
         content: [
           {
             type: "text",
-            text: JSON.stringify(args.verbose ? formatIdeas(ideas) : ideas.map(searchRow), null, 2),
+            text: JSON.stringify(args.verbose ? formatIdeas(ideas) : ideas.map(searchRow)),
           },
         ],
       };
@@ -239,7 +241,7 @@ export const ideaTools: ToolDefinition[] = [
         limit: args.limit as number | undefined,
       });
       return {
-        content: [{ type: "text", text: JSON.stringify(results.map((idea) => ({ ...searchRow(idea), score: Math.round(idea.score! * 1000) / 1000 })), null, 2) }],
+        content: [{ type: "text", text: JSON.stringify(results.map((idea) => ({ ...searchRow(idea), score: Math.round(idea.score! * 1000) / 1000 }))) }],
       };
     },
   },
@@ -261,9 +263,9 @@ export const ideaTools: ToolDefinition[] = [
             reviewedAt: { type: "number", description: "Timestamp confirming status and intention still hold (keeps the transition date)." },
           },
         },
-        supportingConnections: connectionInputSchema("Child ideas: UUIDs or { ideaId, share, hypothesis }."),
-        supportedIdeas: connectionInputSchema("Parent ideas this one serves: UUIDs or { ideaId, share, siblingShares, loopShare, hypothesis } for the parent→new-idea edge. The review call shows each parent's current split in percent.", true),
-        loopShare: { type: "number", description: "Percent of its value this idea keeps for its own work, next to the shares of its children" },
+        supportingConnections: connectionInputSchema("Child links"),
+        supportedIdeas: connectionInputSchema("Parent links. Review shows current splits (%).", true),
+        loopShare: { type: "number", description: "% retained for own work" },
         intrinsicValue: { type: "number", minimum: 0, description: "Standalone estimated value; includes expected partial completion or failure" },
         valueRationale: { type: "string", description: "Human-authored rationale for the standalone estimated value; never auto-derived" },
         cost: { type: "number", exclusiveMinimum: 0, description: "Positive estimated direct present cost in the project's cost unit, compared against the related ideas' costs from the review call. Optional but expected: without it the idea is ranked at the project's default cost and space_hygiene lists it as unestimated" },
@@ -320,7 +322,7 @@ export const ideaTools: ToolDefinition[] = [
                 ...(isSettledState(idea.status.state) && idea.status.comment ? { comment: idea.status.comment } : {}),
                 cost: idea.cost,
               })),
-            }, null, 2),
+            }),
           }],
         };
       }
@@ -423,7 +425,7 @@ export const ideaTools: ToolDefinition[] = [
   },
   {
     name: "update_idea",
-    description: "Update idea fields; only the given ones change. Links change through add*/remove*. status.comment is the idea's one note: with status=implemented it records the verification evidence (verified-done, not claimed-done). When blocked set unclear/human-dependent with the question in the comment. Reflect on a hypothesis on the connection: addSupportedIdeas [{ ideaId: <parent>, reflection }].",
+    description: "Patch given fields. Use add*/remove* for links. Record evidence or blockers in status.comment and outcomes in addSupportedIdeas[].reflection.",
     inputSchema: {
       type: "object",
       properties: {
@@ -442,13 +444,13 @@ export const ideaTools: ToolDefinition[] = [
         },
         addSupportingConnections: connectionInputSchema("Add child links, or update share/hypothesis/reflection of existing ones."),
         removeSupportingConnections: { type: "array", items: { type: "string" }, description: "Child idea UUIDs to unlink." },
-        addSupportedIdeas: connectionInputSchema("Add parent links, or update share/hypothesis/reflection of the parent→this-idea edge (reflect on the hypothesis once this idea is settled). The reply shows each parent's split in percent.", true),
+        addSupportedIdeas: connectionInputSchema("Add or edit parent links. Returns parent splits (%).", true),
         removeSupportedIdeas: { type: "array", items: { type: "string" }, description: "Parent idea UUIDs to unlink." },
         intrinsicValue: { type: "number", minimum: 0, description: "Standalone estimated value; includes expected partial completion or failure" },
         valueRationale: { type: "string", description: "Human-authored rationale for the standalone estimated value; never auto-derived" },
         cost: { type: "number", exclusiveMinimum: 0, description: "Positive estimated direct present cost in the project's cost unit (see get_prioritized_ideas economics)" },
         duration: { type: "number", minimum: 0, description: "Estimated days from now until the idea's value is realized" },
-        loopShare: { type: "number", description: "Percent of its value this idea keeps for its own work, next to the shares of its children" },
+        loopShare: { type: "number", description: "% retained for own work" },
       },
       required: ["space", "ideaId"],
     },
@@ -648,7 +650,7 @@ export const ideaTools: ToolDefinition[] = [
         sourceId: args.sourceId as string,
       });
       return {
-        content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+        content: [{ type: "text", text: JSON.stringify(result) }],
       };
     },
   },

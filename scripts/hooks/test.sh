@@ -40,6 +40,9 @@ node -e '
 HOOK="$TARGET/scripts/hooks/codex-continue-on-stop.sh"
 [[ -x "$HOOK" ]]
 default_output="$(printf '{"hook_event_name":"Stop","stop_hook_active":false}\n' | "$HOOK")"
+# Later turns can include a message larger than the OS limit for one argument.
+repeat_output="$(node -e 'console.log(JSON.stringify({hook_event_name:"Stop",stop_hook_active:true,last_assistant_message:"x".repeat(160000)}))' | "$HOOK")"
+[[ "$repeat_output" == "$default_output" ]]
 canonical_output="$(printf '{}\n' | AIMPARENCY_ALLOW_STOP=1 "$HOOK")"
 legacy_output="$(printf '{}\n' | AIMPARANCY_ALLOW_STOP=1 "$HOOK")"
 human_request_output="$(printf '%s\n' '{"hook_event_name":"Stop","last_assistant_message":"Input may be required. [AIMPARENCY_REQUEST_HUMAN]"}' | "$HOOK")"
@@ -204,6 +207,11 @@ node -e 'const x=JSON.parse(process.argv[1]); if(x.decision!=="block" || !x.reas
 # Asking for the human to restart is granted at once, without the challenge.
 restart_output="$(printf '%s\n' '{"hook_event_name":"Stop","session_id":"session-long","last_assistant_message":"Please restart fresh. [AIMPARENCY_REQUEST_HUMAN]"}' | "$HOOK")"
 node -e 'const x=JSON.parse(process.argv[1]); if(x.continue!==true || x.decision==="block") process.exit(1)' "$restart_output"
+# Codex compacts automatically, even if a large matching measurement exists.
+codex_output="$(printf '%s\n' '{"hook_event_name":"Stop","turn_id":"turn-1","session_id":"session-long","stop_hook_active":true}' | "$HOOK")"
+node -e 'const x=JSON.parse(process.argv[1]); if(x.decision!=="block" || x.reason.includes("fresh session")) process.exit(1)' "$codex_output"
+codex_request="$(printf '%s\n' '{"hook_event_name":"Stop","turn_id":"turn-2","session_id":"session-long","last_assistant_message":"Wait. [AIMPARENCY_REQUEST_HUMAN]"}' | "$HOOK")"
+node -e 'const x=JSON.parse(process.argv[1]); if(x.decision!=="block" || !x.reason.includes("AIMPARENCY_CONFIRM_HUMAN_BLOCK")) process.exit(1)' "$codex_request"
 # A fresh session is not asked to restart for the old session's context.
 fresh_output="$(printf '{"hook_event_name":"Stop","session_id":"session-fresh"}\n' | "$HOOK")"
 node -e 'const x=JSON.parse(process.argv[1]); if(x.reason.includes("fresh session")) process.exit(1)' "$fresh_output"

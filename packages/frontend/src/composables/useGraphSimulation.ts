@@ -1,4 +1,5 @@
-import { ref, shallowRef, watch } from 'vue'
+import { indexBranches, visibleBranches } from "../utils/progressive-graph"
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useDataStore } from '../stores/data'
 import { useGraphUIStore } from '../stores/ui/graph-store'
 import { useProjectStore } from '../stores/project-store'
@@ -144,6 +145,11 @@ export function useGraphSimulation() {
       .map(({ a, b, stretch, shareA, shareB }) => ({ from: current[a]!, into: current[b]!, length: forces.space * stretch, weight: forces.semantic * (shareA + shareB) / 2 }))
   }
 
+  const branches = computed(() => indexBranches(dataStore.graphData.nodes, dataStore.graphData.links))
+  const projection = computed(() => graphUIStore.branchSteps && !graphUIStore.phaseFilter && graphUIStore.graphColorMode !== 'spin-off'
+    ? visibleBranches(branches.value, graphUIStore.branchSteps, graphUIStore.branchOverrides, graphUIStore.graphSelectedIdeaId)
+    : null)
+
   // --- Data Sync ---
   const updateGraphData = () => {
     const { nodes: allRawNodes, links: allRawLinks } = dataStore.graphData
@@ -170,6 +176,13 @@ export function useGraphSimulation() {
       )
       const linkedIds = new Set(rawLinks.flatMap(l => [l.source, l.target]))
       rawNodes = allRawNodes.filter(n => allowedIds.has(n.id) || (unphasedIds.has(n.id) && linkedIds.has(n.id)))
+    }
+
+    if (projection.value) {
+      const { visible } = projection.value
+      const keep = (id: string) => !branches.value.children.has(id) || visible.has(id)
+      rawNodes = rawNodes.filter(n => keep(n.id))
+      rawLinks = rawLinks.filter(l => keep(l.source) && keep(l.target))
     }
 
     // Calculate Average Value for sizing
@@ -223,7 +236,8 @@ export function useGraphSimulation() {
 
       if (!existing) {
         const loaded = loadedPositions.get(raw.id)
-        const near = raw.spawnNear ? nodeMap.get(raw.spawnNear)?.pos : undefined
+        const anchor = raw.spawnNear ?? (projection.value ? branches.value.parent.get(raw.id) : undefined)
+        const near = anchor ? nodeMap.get(anchor)?.pos : undefined
         const pos: vec2.T = (raw.space ? openingPosition(raw.space, raw.id) : raw.isRepo ? closingCentre(raw.id) : undefined)
           ?? (loaded ? [loaded.x, loaded.y] : [(near?.[0] ?? 0) + Math.random() * 100 - 50, (near?.[1] ?? 0) + Math.random() * 100 - 50])
         existing = {
@@ -270,7 +284,11 @@ export function useGraphSimulation() {
     if (nodeMap.size > newNodes.length) {
       const newIds = new Set(newNodes.map(n => n.id))
       for (const id of nodeMap.keys()) {
-        if (!newIds.has(id)) nodeMap.delete(id)
+        if (!newIds.has(id)) {
+          const [x, y] = nodeMap.get(id)!.pos
+          loadedPositions.set(id, { x, y })
+          nodeMap.delete(id)
+        }
       }
     }
     
@@ -736,6 +754,7 @@ export function useGraphSimulation() {
   watch(() => dataStore.graphData, refreshGraphData, { deep: true })
   watch(() => graphUIStore.graphColorMode, refreshGraphData)
   watch(() => graphUIStore.phaseFilter, refreshGraphData)
+  watch(projection, refreshGraphData)
 
   const saveOpenSpaceLayouts = () => {
     const bySpace = new Map<string, GraphNode[]>()
@@ -818,6 +837,7 @@ export function useGraphSimulation() {
     trigger,
     randomizeLayout,
     setLayoutForces,
+    branches, projection,
     init,
     cleanup,
     freezings, // Exported for interaction usage (e.g. setting freeze on drag end)

@@ -691,3 +691,26 @@ test('an idea sets its own children and loop share in percent', async () => {
   assert.strictEqual(owner.supportingConnections[0]!.weight, 40);
   assert.strictEqual(owner.selfWeight, 60);
 });
+
+test('idea tree and compact list return reusable IDs and expand shared children once', async () => {
+  const server = new MockServer();
+  const space = ctx.projectPath;
+  registerTools(server as any, createCallerProxy(caller) as any, space);
+  const create = async (text: string, supportedIdeas: string[] = []) => {
+    const result = await createIdea(server, { space, text, supportedIdeas });
+    assert.ok(!result.isError, result.content[0].text);
+    return result.content[0].text.match(/ID: ([0-9a-f-]+)/i)[1];
+  };
+  const a = await create('First');
+  const b = await create('Second');
+  const child = await create('Shared task', [a, b]);
+  const short = child.slice(0, 8);
+  const tree = (await server.callTool('get_idea_tree', undefined)).content[0].text;
+  assert.equal(tree.split('Shared task').length, 2);
+  assert.ok(tree.includes('↩ ' + short));
+  const result = await server.callTool('get_idea_tree', { ideaId: a.slice(0, 8), query: 'shared' });
+  assert.equal(result.content[0].text, a.slice(0, 8) + '  open  First\n  ' + short + '  open  Shared task');
+  const compact = await server.callTool('list_ideas', { compact: true, status: 'open' });
+  assert.ok(compact.content[0].text.includes(short + '  open  Shared task'));
+  assert.equal(JSON.parse((await server.callTool('get_idea', { ideaId: short })).content[0].text).id, child);
+});

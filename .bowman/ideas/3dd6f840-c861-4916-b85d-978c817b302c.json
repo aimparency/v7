@@ -1,0 +1,27 @@
+{
+  "id": "3dd6f840-c861-4916-b85d-978c817b302c",
+  "text": "Compare independent weighted graph placement with the existing layout",
+  "description": "Build a separate layout from graph connections, idea sizes, and semantic neighbors. Give stronger parent connections more influence for shared ideas. Use the same snapshots and a blind side-by-side session to compare crossings, clustering, and space usage.",
+  "archived": false,
+  "color": "#303164",
+  "tags": [
+    "graph",
+    "layout"
+  ],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "c8de13a3-af2e-4d86-884d-aab91a2f6a1f"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "implemented",
+    "comment": "The layout lab compared independent weighted placement with the current solver across three projects and three seeds. Flow-weighted crossings and arrows through ideas fell in all nine comparisons, with zero overlaps. The result on the left of session-20261212-2037 is available from Graph → Layout → Weighted placement. The slider limits aim files by estimated readability gain. Initial integration was verified with the production build, frontend type check, all 501 frontend tests, three layout tests, and smoke tests of both methods in the bundled worker. The 998-idea v7 snapshot ran in 9.2 seconds with zero overlaps. The slider now lets the simulation settle from the displayed coordinates, including when returning to the full count. Verified with the frontend type check, 32 focused tests, and a GraphView check covering partial, zero, full, and Cancel.",
+    "date": 1796807502266
+  },
+  "intrinsicValue": 0,
+  "cost": 1,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

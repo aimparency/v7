@@ -47,7 +47,7 @@ const showPhaseFilter = ref(false)
 
 // Composables
 const simulation = useGraphSimulation()
-const { nodes, links, trigger, randomizeLayout, setLayoutForces } = simulation
+const { branches, projection, nodes, links, trigger, randomizeLayout, setLayoutForces } = simulation
 
 // WebGL renderer
 const webglRenderer = useWebGLGraphRenderer(canvasRef, nodes, links)
@@ -58,7 +58,20 @@ const dropSpaceId = computed(() => mapStore.connecting && mapStore.connectDrop.k
 
 // Use canvas for interaction (same API as SVG)
 const interaction = useGraphInteraction(canvasRef, width, height, simulation, spaceAt)
-const { onNodeDown, onNodeUp, onNodeClick, onBackgroundClick, onMouseDown, onMouseMove, onMouseUp, isZooming } = interaction
+const { onNodeDown, onNodeUp, onNodeClick: selectNode, onBackgroundClick, onMouseDown, onMouseMove, onMouseUp, isZooming } = interaction
+function onNodeClick(node: Parameters<typeof selectNode>[0], event?: MouseEvent) {
+  if (projection.value && !mapStore.cursorMoved && !event?.shiftKey && !event?.ctrlKey && !event?.metaKey
+      && branches.value.children.get(node.id)?.size) {
+    graphUIStore.branchOverrides[node.id] = true
+  }
+  return selectNode(node, event)
+}
+
+function resetBranches() {
+  graphUIStore.branchOverrides = {}
+  graphUIStore.clearGraphSelection()
+  graphUIStore.deselectLink()
+}
 
 // Hit test helper - find node at physical position
 function hitTestNode(physX: number, physY: number) {
@@ -307,6 +320,7 @@ const renderNodes = computed(() => {
             y: n.renderPos[1],
             r: n.r,
             text: n.text,
+            hidden: projection.value?.hidden.get(n.id),
             selected: n.id === currentIdeaId,
             active: n.id === activeIdea?.id,
             scale: visualScale.value
@@ -659,6 +673,8 @@ function toggleSpinOffPreview() {
                   {{ line }}
                 </tspan>
               </text>
+              <text v-if="node.hidden" x="0.74" y="-0.68" font-size="0.38" fill="white"
+                stroke="#132438" stroke-width="0.08" paint-order="stroke">+{{ node.hidden }}</text>
             </g>
           </g>
         </g>
@@ -763,6 +779,21 @@ function toggleSpinOffPreview() {
         </svg>
       </button>
       
+      <div v-if="!graphUIStore.phaseFilter && graphUIStore.graphColorMode !== 'spin-off'" class="branch-controls">
+        <select v-model.number="graphUIStore.branchSteps" aria-label="Graph depth"
+          title="Levels below roots and each clicked idea" @change="resetBranches">
+          <option :value="0">Full graph</option>
+          <option v-for="steps in 3" :key="steps" :value="steps">{{ steps }} {{ steps === 1 ? 'step' : 'steps' }}</option>
+        </select>
+        <template v-if="projection">
+          <span>{{ projection.visible.size }} / {{ branches.children.size }}</span>
+          <button v-if="graphUIStore.graphSelectedIdeaId && projection.open.has(graphUIStore.graphSelectedIdeaId)
+            && branches.children.get(graphUIStore.graphSelectedIdeaId)?.size"
+            @click="graphUIStore.branchOverrides[graphUIStore.graphSelectedIdeaId!] = false">Collapse</button>
+          <button @click="resetBranches" title="Return to the initial graph depth">Reset</button>
+        </template>
+      </div>
+
       <!-- During spin-off mode the color-mode switch is replaced by the legend
            (they share .segmented-control styling). -->
       <div v-if="graphUIStore.graphColorMode !== 'spin-off'" class="segmented-control">
@@ -898,6 +929,18 @@ function toggleSpinOffPreview() {
   color: #f85149;
   font-weight: bold;
   cursor: help;
+}
+
+.branch-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  background: #18212e;
+  color: #b7c8db;
+  border-radius: 6px;
+  font-size: 12px;
+  select, button { background: #273546; color: white; border: 0; border-radius: 4px; padding: 5px; cursor: pointer; }
 }
 
 .top-controls {

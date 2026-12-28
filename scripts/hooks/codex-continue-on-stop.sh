@@ -32,19 +32,20 @@ if [[ -n "$repo_root" && -e "$repo_root/.bowman/runtime/continue-hook-disabled" 
 fi
 
 human_wait_state="$(node -e '
-  const event = JSON.parse(process.argv[1]);
+  const event = JSON.parse(require("fs").readFileSync(0, "utf8"));
   // Markers count only as the final token, so merely quoting one mid-message
   // (e.g. while documenting the protocol) does not trigger a human wait.
   const message = typeof event.last_assistant_message === "string" ? event.last_assistant_message.trimEnd() : "";
   if (message.endsWith("[AIMPARENCY_CONFIRM_HUMAN_BLOCK]")) process.stdout.write("confirmed");
   else if (message.endsWith("[AIMPARENCY_REQUEST_HUMAN]")) process.stdout.write("requested");
   else process.stdout.write("none");
-' "$stop_event")"
+' <<<"$stop_event")"
 if [[ "$human_wait_state" == "confirmed" ]]; then
   printf '{"continue":true}\n'
   exit 0
 fi
 
+# Codex supplies turn_id on Stop and manages its own context compaction.
 # A long context makes most of each turn's cost (every model call re-reads it;
 # 32b3478a). record-session-cost.mjs notes the last turn's peak per call and its
 # session; only this session's own figure counts (a fresh session must not
@@ -55,7 +56,7 @@ fresh_note=""
 fresh_threshold="${AIMPARENCY_FRESH_CONTEXT_TOKENS:-250000}"
 if [[ -n "$repo_root" && -s "$repo_root/.bowman/runtime/context-size" ]]; then
   read -r context_size context_session _ <"$repo_root/.bowman/runtime/context-size" || true
-  stop_session="$(node -e 'process.stdout.write(String(JSON.parse(process.argv[1]).session_id ?? ""))' "$stop_event" 2>/dev/null || true)"
+  stop_session="$(node -e 'const event = JSON.parse(require("fs").readFileSync(0, "utf8")); if (!event.turn_id) process.stdout.write(String(event.session_id ?? ""))' <<<"$stop_event" 2>/dev/null || true)"
   if [[ "$context_size" =~ ^[0-9]+$ && -n "$stop_session" && "$context_session" == "$stop_session" ]] && (( context_size > fresh_threshold )); then
     if [[ "$human_wait_state" == "requested" ]]; then
       printf '{"continue":true}\n'
