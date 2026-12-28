@@ -11,9 +11,9 @@
   ],
   "committedIn": [],
   "status": {
-    "state": "open",
-    "comment": "",
-    "date": 1798496937596
+    "state": "partially",
+    "comment": "Run once now stops after one cycle even with never policy. Four offline worker integration tests passed. Multiple calls per cycle, no monetary cap. Renewal by real contributors remains untested.",
+    "date": 1798497297646
   },
   "intrinsicValue": 0,
   "cost": 4,

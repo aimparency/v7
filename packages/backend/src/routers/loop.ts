@@ -22,6 +22,27 @@ import {
 } from '../loop-runtime.js';
 import { spaceAddress } from '../spaces/address.js';
 
+const startProcedure = (once: boolean) => delayedProcedure
+  .input(z.object({
+    space: spaceAddress,
+    instanceId: z.string()
+  }))
+  .mutation(async ({ input }) => {
+    const projectPath = normalizeProjectPath(input.space);
+    await mutateLoopRuntimeState(projectPath, (state) => {
+      const instance = state.instances.find((candidate) => candidate.id === input.instanceId);
+      if (!instance) throw new Error('Unknown loop instance');
+      if (instance.status === 'running' || instance.status.startsWith('waiting_')) {
+        throw new Error('Stop the active worker before starting another run.');
+      }
+      instance.status = 'running';
+      instance.currentActivity = 'starting';
+      instance.updatedAt = Date.now();
+    });
+    await spawnLoopWorker(projectPath, input.instanceId, once);
+    return refreshLoopProcessStates(projectPath);
+  });
+
 export const loopRouter = t.router({
   getConfig: delayedProcedure
     .input(z.object({
@@ -284,23 +305,8 @@ export const loopRouter = t.router({
       });
     }),
 
-  startInstance: delayedProcedure
-    .input(z.object({
-      space: spaceAddress,
-      instanceId: z.string()
-    }))
-    .mutation(async ({ input }) => {
-      const projectPath = normalizeProjectPath(input.space);
-      await mutateLoopRuntimeState(projectPath, (state) => {
-        const instance = state.instances.find((candidate) => candidate.id === input.instanceId);
-        if (!instance) return;
-        instance.status = 'running';
-        instance.currentActivity = 'starting';
-        instance.updatedAt = Date.now();
-      });
-      await spawnLoopWorker(projectPath, input.instanceId);
-      return refreshLoopProcessStates(projectPath);
-    }),
+  startInstance: startProcedure(false),
+  runOnce: startProcedure(true),
 
   stopInstance: delayedProcedure
     .input(z.object({

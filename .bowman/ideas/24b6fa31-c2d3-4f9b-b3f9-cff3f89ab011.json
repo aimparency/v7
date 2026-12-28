@@ -23,7 +23,8 @@
         -3.71
       ],
       "weight": 1,
-      "hypothesis": "Choosing the next goal after seeing a concrete result will yield repeated voluntary compute contributions."
+      "hypothesis": "Choosing the next goal after seeing a concrete result will yield repeated voluntary compute contributions.",
+      "reflection": "A bounded cycle creates a voluntary renewal point. Only repeat participation would support the adoption hypothesis."
     },
     {
       "ideaId": "470af19f-a2f9-4f97-a35b-2016d5873275",

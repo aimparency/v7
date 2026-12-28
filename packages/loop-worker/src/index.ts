@@ -19,17 +19,19 @@ function parseArgs() {
   const args = process.argv.slice(2);
   let projectPath = '';
   let instanceId = '';
+  let once = false;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--projectPath' && args[i + 1]) {
       projectPath = args[++i];
-    } else if (args[i] === '--instanceId' && args[i + 1]) {
+    } else if ((args[i] === '--instanceId' || args[i] === '--onceInstanceId') && args[i + 1]) {
+      once = args[i] === '--onceInstanceId';
       instanceId = args[++i];
     }
   }
   if (!projectPath || !instanceId) {
     throw new Error('Usage: loop-worker --projectPath <project-or-.bowman> --instanceId <uuid>');
   }
-  return { projectPath: normalizeBowmanPath(projectPath), instanceId };
+  return { projectPath: normalizeBowmanPath(projectPath), instanceId, once };
 }
 
 async function readSecrets(projectPath: string): Promise<Record<string, string | undefined>> {
@@ -85,7 +87,7 @@ async function waitForNextCycle(projectPath: string, instanceId: string, loop: L
 }
 
 async function main() {
-  const { projectPath, instanceId } = parseArgs();
+  const { projectPath, instanceId, once } = parseArgs();
   const space = connectSpace(projectPath);
   const abortController = new AbortController();
   let stopping = false;
@@ -116,7 +118,7 @@ async function main() {
   const verifierNote = verifier.provider === executor.provider && verifier.model === executor.model
     ? ' The verifier runs on the executor\'s model; set roles.verifier in loops.json to another model family for independent verification.'
     : ` Verifier: ${verifier.provider} / ${verifier.model}.`;
-  await appendLoopEvent(projectPath, instanceId, { role: 'system', kind: 'event', content: `Loop worker started (pid ${process.pid}).${executionNote}${verifierNote}` });
+  await appendLoopEvent(projectPath, instanceId, { role: 'system', kind: 'event', content: `Loop worker started${once ? " for one cycle" : ""} (pid ${process.pid}).${executionNote}${verifierNote}` });
   await markLoopPhase(projectPath, instanceId, 'started');
 
   const heartbeat = setInterval(() => {
@@ -153,6 +155,10 @@ async function main() {
       if (postCycleStopDecision) {
         finalStatus = postCycleStopDecision.status;
         finalMessage = postCycleStopDecision.message;
+        break;
+      }
+      if (once) {
+        finalMessage = 'Single cycle complete. Worker stopped.';
         break;
       }
       await appendLoopEvent(projectPath, instanceId, {

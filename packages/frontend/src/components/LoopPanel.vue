@@ -370,10 +370,25 @@ const openIdeaTargetSearch = () => {
   })
 }
 
-const startInstance = async () => {
+const starting = ref(false)
+const workerActive = computed(() => starting.value || selectedInstance.value?.status === 'running' ||
+  selectedInstance.value?.status.startsWith('waiting_'))
+
+const startInstance = async (once = false) => {
   if (!projectStore.projectPath || !selectedInstance.value) return
-  await trpc.loop.startInstance.mutate({ space: projectStore.projectPath, instanceId: selectedInstance.value.id })
-  await hydrate()
+  if (workerActive.value) return
+  if (once && !confirm('Run one cycle with the configured tools? Multiple model calls may incur charges. There is no spending cap.')) return
+  starting.value = true
+  message.value = ''
+  try {
+    const action = once ? trpc.loop.runOnce : trpc.loop.startInstance
+    await action.mutate({ space: projectStore.projectPath, instanceId: selectedInstance.value.id })
+    await hydrate()
+  } catch (error) {
+    message.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    starting.value = false
+  }
 }
 
 const stopInstance = async () => {
@@ -575,8 +590,9 @@ onUnmounted(() => {
             >
             <button class="target-chip" @click="openPhaseTargetSearch">{{ selectedTargetPhaseLabel }}</button>
             <button class="target-chip idea-chip" @click="openIdeaTargetSearch">{{ selectedTargetIdeaLabel }}</button>
-            <button class="primary-btn header-btn" :disabled="selectedInstance.status === 'running'" @click="startInstance">Start</button>
-            <button class="action-btn header-btn" :disabled="selectedInstance.status !== 'running'" @click="stopInstance">Stop</button>
+            <button class="primary-btn header-btn" :disabled="workerActive" @click="startInstance()">Start</button>
+            <button class="action-btn header-btn" :disabled="workerActive" @click="startInstance(true)">Run once</button>
+            <button class="action-btn header-btn" :disabled="starting || !workerActive" @click="stopInstance">Stop</button>
             <button class="action-btn header-btn" @click="restartInstance">Restart</button>
             <label class="stop-policy">
               <span>when</span>

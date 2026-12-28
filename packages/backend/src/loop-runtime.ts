@@ -339,7 +339,7 @@ export const refreshLoopProcessStates = async (rawProjectPath: string) => {
   });
 };
 
-export const spawnLoopWorker = async (rawProjectPath: string, instanceId: string) => {
+export const spawnLoopWorker = async (rawProjectPath: string, instanceId: string, once = false) => {
   const projectPath = normalizeProjectPath(rawProjectPath);
   const key = loopWorkerKey(projectPath, instanceId);
   const existing = activeLoopWorkers.get(key);
@@ -359,7 +359,8 @@ export const spawnLoopWorker = async (rawProjectPath: string, instanceId: string
     ...nodeEntryArgs(import.meta.url, path.join(LOOP_WORKER_DIR, 'src', 'index.ts'), path.join(LOOP_WORKER_DIR, 'dist', 'index.js')),
     '--projectPath',
     projectPath,
-    '--instanceId',
+    // Older workers must reject a bounded launch instead of running continuously.
+    once ? '--onceInstanceId' : '--instanceId',
     instanceId
   ], {
     cwd: LOOP_WORKER_DIR,

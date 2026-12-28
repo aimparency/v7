@@ -193,3 +193,20 @@ test('human_action_required pauses the instance until the human answers, then th
   // The answer reached the model as the tool result.
   assert.match(JSON.stringify(modelRequests[1].messages), /vitest/);
 }, 60_000);
+
+test('runOnce stops after one cycle even with the never policy', async () => {
+  const { instanceId } = await setUpLoop();
+  const input = { space: projectPath, instanceId };
+  await caller.loop.updateInstance({ ...input, stopPolicy: 'never' });
+  script = [
+    { toolCall: { name: 'submit_execution', arguments: { outcome: 'done', summary: 'fixed', evidence: 'passed', commands: [] } } },
+    { toolCall: { name: 'submit_verdict', arguments: { verdict: 'verified', reasons: 'passed' } } }
+  ];
+  await caller.loop.runOnce(input);
+  await assert.rejects(caller.loop.runOnce(input), /active worker/);
+  const instance = await waitForInstance(instanceId, candidate => candidate.status === 'stopped' &&
+    candidate.messages.some(message => message.content.includes('Single cycle complete')));
+  assert.equal(instance.stopPolicy, 'never');
+  assert.equal(modelRequests.length, 2);
+  assert.ok(!instance.messages.some(message => message.content.includes('Cycle complete. Waiting')));
+}, 60_000);
