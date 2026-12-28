@@ -31,7 +31,9 @@ onUnmounted(stopResize)
 .side-panel {
   position: absolute;
   right: 20px;
-  top: 20px;
+  /* The graph's first grid row grows as its controls wrap. */
+  grid-row: 2 / 3;
+  top: 10px;
   z-index: 100;
   display: flex;
   max-width: calc(100% - 40px);

@@ -64,6 +64,16 @@ test('graph depth, branch expansion, collapse and reset', async ({ page }) => {
     const sample = await page.evaluate(() => (window as any).branchSample)
     test.info().annotations.push({ type: 'expansion', description: JSON.stringify(sample) })
     expect(sample.driftPx).toBeLessThan(5)
+    for (const width of [1280, 768, 375]) {
+      await page.setViewportSize({ width, height: 812 })
+      await expect.poll(() => page.evaluate(() => {
+        const panel = document.querySelector('.graph-view .side-panel')!.getBoundingClientRect()
+        const controls = document.querySelector('.top-controls')!.getBoundingClientRect()
+        return { overlap: Math.max(0, controls.bottom - panel.top),
+          clipped: controls.right > innerWidth || panel.bottom > innerHeight || panel.height < 50 }
+      }), { timeout: 1500 }).toEqual({ overlap: 0, clipped: false })
+      await expect(page.getByLabel('Graph depth')).toBeInViewport()
+    }
     await page.locator('.branch-controls').getByText('Collapse').click()
     await expect(count).toHaveText('2 / 4')
     await depth.selectOption('2')

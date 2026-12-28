@@ -869,6 +869,9 @@ function toggleSpinOffPreview() {
 
 <style scoped>
 .graph-view {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   width: 100%;
   height: 100%;
   background: #131313; /* GRAPH_BACKGROUND in webgl/background.ts */
@@ -955,10 +958,11 @@ function toggleSpinOffPreview() {
 }
 
 .top-controls {
-  position: absolute;
-  top: 10px;
-  left: 10px;
+  grid-row: 1;
+  grid-column: 1;
+  margin: 10px 10px 0;
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   z-index: 100;
   align-items: center;
@@ -974,6 +978,9 @@ function toggleSpinOffPreview() {
   cursor: pointer;
   transition: all 0.2s;
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  box-sizing: border-box;
   align-items: center;
   justify-content: center;
 }

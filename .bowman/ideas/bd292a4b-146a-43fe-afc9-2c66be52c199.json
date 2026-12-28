@@ -22,7 +22,8 @@
         0.33
       ],
       "weight": 11.04,
-      "hypothesis": "Reading and triaging ideas from a phone lets humans answer review and human-dependent ideas away from the desk, shortening agent wait times."
+      "hypothesis": "Reading and triaging ideas from a phone lets humans answer review and human-dependent ideas away from the desk, shortening agent wait times.",
+      "reflection": "Observed 46 px vertical overlap between graph controls and the selected idea panel. Separate grid rows eliminated it in Chromium at 375, 768 and 1280 px widths. This removes one obstacle to reviewing ideas on small screens. Time to a human answer remains unmeasured."
     },
     {
       "ideaId": "12b234ed-1ab3-41b4-99a6-03db6e1f808c",
