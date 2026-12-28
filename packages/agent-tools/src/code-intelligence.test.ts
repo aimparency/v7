@@ -79,3 +79,21 @@ test('maps terms, symbols, and likely file impact', async () => {
     await rm(projectPath, { recursive: true, force: true });
   }
 });
+
+test('code search treats a command-line flag as text in every lookup mode', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aim-flags-'));
+  try {
+    await writeFile(path.join(root, '--example.ts'), 'export const flag = "--example"\n');
+    await writeFile(path.join(root, 'consumer.ts'), 'import "./--example"\n');
+    const heat = await codeHeatmap(root, '--example');
+    assert.equal(heat.length, 2);
+    const symbols = await symbolContext(root, '--example');
+    assert.equal(symbols.references.length, 2);
+    const impact = await changeImpact(root, '--example.ts');
+    assert.equal(impact.likelyDependents.length, 1);
+    assert.match(impact.likelyDependents[0]!, /^consumer\.ts:/);
+    assert.deepEqual(impact.otherReferences, []);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

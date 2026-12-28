@@ -13,7 +13,8 @@
         -2.99
       ],
       "weight": 1,
-      "hypothesis": "Useful results travel between people who share a problem. Some recipients will bring their own problems into the graph without first having to learn Aimparency."
+      "hypothesis": "Useful results travel between people who share a problem. Some recipients will bring their own problems into the graph without first having to learn Aimparency.",
+      "reflection": "Node 22.20 + rg 16: open stdin timed out, closed pipe missed the fixture, explicit path found both patterns. Codex independently documents stdin hangs at https://github.com/openai/codex/blob/main/codex-rs/core/src/spawn.rs. Three local agent-tool tests passed after transferring the option separator to heatmap, symbol and impact search. External reuse and willingness to contribute remain untested."
     },
     {
       "ideaId": "40e600bb-f605-458f-9a5f-ffa3fae7a82b",

@@ -165,7 +165,7 @@ export async function codeHeatmap(projectPath: string, query: string, limit = 30
   if (!query.trim()) throw new Error('query is required');
   const root = projectRoot(projectPath);
   const [countsText, churn] = await Promise.all([
-    rg(root, ['--count-matches', '--fixed-strings', query, '.']),
+    rg(root, ['--count-matches', '--fixed-strings', '--', query, '.']),
     churnByFile(root)
   ]);
   const matches = countsText.split('\n').filter(Boolean).map((line) => {
@@ -186,7 +186,7 @@ export async function codeHeatmap(projectPath: string, query: string, limit = 30
 export async function symbolContext(projectPath: string, symbol: string, limit = 80) {
   if (!symbol.trim()) throw new Error('symbol is required');
   const root = projectRoot(projectPath);
-  const text = await rg(root, ['-n', '--word-regexp', '--fixed-strings', symbol, '.']);
+  const text = await rg(root, ['-n', '--word-regexp', '--fixed-strings', '--', symbol, '.']);
   const occurrences = text.split('\n').filter(Boolean).slice(0, Math.max(1, Math.min(limit, 300)));
   const definitionPattern = new RegExp(
     `\\b(?:class|interface|type|enum|function|const|let|var|def|fn|struct|trait)\\s+${symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`
@@ -207,10 +207,11 @@ export async function changeImpact(projectPath: string, file: string, limit = 80
   }
   const stem = path.basename(normalized, path.extname(normalized));
   const [referencesText, churn] = await Promise.all([
-    rg(root, ['-n', '--fixed-strings', stem, '.']),
+    rg(root, ['-n', '--fixed-strings', '--', stem, '.']),
     churnByFile(root)
   ]);
   const references = referencesText.split('\n')
+    .map(line => line.replace(/^\.\//, ''))
     .filter(Boolean)
     .filter((line) => !line.startsWith(`${normalized}:`))
     .slice(0, Math.max(1, Math.min(limit, 300)));

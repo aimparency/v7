@@ -11,9 +11,9 @@
   ],
   "committedIn": [],
   "status": {
-    "state": "open",
-    "comment": "",
-    "date": 1798496937460
+    "state": "human-dependent",
+    "comment": "Which maintainers have opted in to trying a standalone Node search diagnostic? Draft to send with scripts/experiments/rg-stdin.mjs attached: “Does your tool ever hang or silently miss files when calling ripgrep? Run node rg-stdin.mjs with Node 18+ and rg installed. It uses a temporary fixture, no repository or network. Did specifying the directory explicitly help your project? What related issue would you want solved next?” No outreach yet. Count independent uses and follow-up requests.",
+    "date": 1798497043719
   },
   "intrinsicValue": 0,
   "cost": 4,
