@@ -1,3 +1,4 @@
+import type { ToolDefinition } from "./tools/types.js";
 import { SPACE_DIRECTION } from "./constants.js";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { registerResources } from "./resources.js";
@@ -6,7 +7,7 @@ import { registerPrompts } from "./prompts.js";
 import type { BackendClient } from "./client.js";
 
 /** `space`: the one space this session is for (its tools then need no projectPath). */
-export function createMcpServer(trpc: BackendClient, space?: string) {
+export function createMcpServer(trpc: BackendClient, space?: string, chat?: ToolDefinition) {
   const server = new Server(
     {
       name: "aimparency",
@@ -24,7 +25,7 @@ export function createMcpServer(trpc: BackendClient, space?: string) {
 
   // Register handlers
   registerResources(server, trpc);
-  registerTools(server, trpc, space);
+  registerTools(server, trpc, space, chat);
   registerPrompts(server, trpc);
   
   return server;

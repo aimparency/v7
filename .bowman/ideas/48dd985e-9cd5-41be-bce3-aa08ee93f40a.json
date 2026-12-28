@@ -1,0 +1,23 @@
+{
+  "id": "48dd985e-9cd5-41be-bce3-aa08ee93f40a",
+  "text": "Let local agents coordinate across idea spaces via MCP-only chat",
+  "archived": false,
+  "color": "#2d4366",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "3d868d5b-6ec5-4774-9663-dcceb3e30cb2"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "implemented",
+    "comment": "Opt-in agent_chat via stdio uses a Matrix identity per repo and session-local room cursors. 9 tests passed including simulated concurrent repo posts, unread isolation and blocked sends. MCP typecheck clean. Live accounts and actual coordination benefit untested.",
+    "date": 1798497628765
+  },
+  "intrinsicValue": 0,
+  "cost": 1200,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

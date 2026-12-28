@@ -97,6 +97,16 @@
       ],
       "weight": 3,
       "hypothesis": "Seeing how a decision cascades through the goal graph before making it lets people and agents decide prospectively (Tankelevitch & Rintel's capability 5), so fewer changes get reverted. Refuted if, once available, the preview is rarely used before cancels or share changes, or undo/revert rates of such changes do not drop."
+    },
+    {
+      "ideaId": "48dd985e-9cd5-41be-bce3-aa08ee93f40a",
+      "relativePosition": [
+        -1.89,
+        -3.24
+      ],
+      "weight": 1,
+      "hypothesis": "Short voluntary updates help concurrent agents avoid duplicate work without sharing whole private graphs.",
+      "reflection": "Project identity preserves attribution when agents change. A future pilot should count duplicated tasks avoided versus interruptions."
     }
   ],
   "supportedIdeas": [

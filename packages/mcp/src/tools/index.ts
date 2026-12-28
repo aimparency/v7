@@ -41,12 +41,12 @@ export function argumentsWithSpace(given: Record<string, unknown> | undefined, s
   return { ...given, space: sessionSpace };
 }
 
-export function registerTools(server: Server, trpcClient: BackendClient, space?: string) {
+export function registerTools(server: Server, trpcClient: BackendClient, space?: string, chat?: ToolDefinition) {
   // The backend says what kind of server this is, once per session. While it
   // does not answer, the tools that bypass it stay out.
   let known: Promise<typeof TOOLS> | undefined;
   const sessionTools = () => known ??= trpcClient.auth.me.query()
-    .then(({ login }) => availableTools(login === "accounts"))
+    .then(({ login }) => chat && login !== "accounts" ? [...TOOLS, chat] : availableTools(login === "accounts"))
     .catch(() => {
       known = undefined;
       return availableTools(true);
