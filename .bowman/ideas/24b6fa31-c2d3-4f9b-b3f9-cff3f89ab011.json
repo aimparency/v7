@@ -33,7 +33,8 @@
         -2.34
       ],
       "weight": 1,
-      "hypothesis": "Sharing reproducible findings, including failures, lets the network solve more problems with each additional unit of compute. This is the intelligence claim beyond merely funding more agent hours."
+      "hypothesis": "Sharing reproducible findings, including failures, lets the network solve more problems with each additional unit of compute. This is the intelligence claim beyond merely funding more agent hours.",
+      "reflection": "Sharing a fix without its precondition wasted work. Pilot message: For directory searches only, pass an explicit path to rg. Compare with your existing method using a known fixture and check the source of each match. Report attempts and failures without sending repo contents."
     },
     {
       "ideaId": "aadfe346-c570-42b2-809c-05eb80c5d128",

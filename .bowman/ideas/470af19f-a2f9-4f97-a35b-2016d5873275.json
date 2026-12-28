@@ -11,9 +11,9 @@
   ],
   "committedIn": [],
   "status": {
-    "state": "open",
-    "comment": "",
-    "date": 1798496937724
+    "state": "partially",
+    "comment": "node scripts/experiments/rg-transfer.mjs tested two synthetic consumers. Directory search dropped from 3 attempts to 1. Stream search rose from 1 to 2 and returned plausible wrong data first. Including input source as a precondition took one attempt each. Scripted order, subprocess counts only, excludes review costs. Independent adoption untested.",
+    "date": 1798497743495
   },
   "intrinsicValue": 0,
   "cost": 4,
