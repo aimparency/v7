@@ -13,15 +13,15 @@
   ],
   "committedIn": [],
   "status": {
-    "state": "open",
-    "comment": "",
-    "date": 1795650515908
+    "state": "partially",
+    "comment": "Implemented on-demand CI verification in expanded implemented ideas. Add “CI: https://github.com/owner/repo/actions/runs/123 <40-character SHA>” on its own line. 9 component tests and vue-tsc passed. Public microsoft/vscode runs 52395594830 and 52394511395 returned verified-good and verified-bad, both unverifiable with a substituted SHA. Remaining scope: isolated replay of commit + test command. No execution of untrusted status text.",
+    "date": 1798495635723
   },
   "intrinsicValue": 0,
   "cost": 3,
+  "realizedCostUsd": 0.074328,
   "selfWeight": 1,
   "duration": 1,
   "costVariance": 0,
-  "valueVariance": 0,
-  "realizedCostUsd": 0.074328
+  "valueVariance": 0
 }

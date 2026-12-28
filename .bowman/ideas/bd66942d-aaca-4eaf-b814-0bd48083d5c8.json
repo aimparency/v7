@@ -13,7 +13,8 @@
         3.27
       ],
       "weight": 22.950000000000003,
-      "hypothesis": "Recomputable evidence with a visible three-state badge catches claimed-but-not-done work that a status comment alone hides."
+      "hypothesis": "Recomputable evidence with a visible three-state badge catches claimed-but-not-done work that a status comment alone hides.",
+      "reflection": "https://github.com/trustless-ai/recompute-kit/blob/main/bin/recheck-ci invokes gh pr checks with || true. Its process exit cannot establish a passing check. Direct GitHub run metadata distinguishes failure, success and missing evidence with a pinned SHA."
     },
     {
       "ideaId": "582ee19e-8078-4a1c-a1e9-153055fc7bd3",
@@ -51,9 +52,9 @@
   },
   "intrinsicValue": 0,
   "cost": 1,
+  "realizedCostUsd": 0.074328,
   "selfWeight": 22.950000000000003,
   "duration": 1,
   "costVariance": 0,
-  "valueVariance": 0,
-  "realizedCostUsd": 0.074328
+  "valueVariance": 0
 }

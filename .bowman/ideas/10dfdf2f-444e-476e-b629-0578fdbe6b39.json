@@ -49,7 +49,8 @@
         3.72
       ],
       "weight": 1,
-      "hypothesis": "A badge per implemented idea tells the human at a glance which completions to trust and which to check."
+      "hypothesis": "A badge per implemented idea tells the human at a glance which completions to trust and which to check.",
+      "reflection": "The user can recheck one named workflow on demand. A green run proves only its own conclusion, not task coverage."
     }
   ],
   "supportedIdeas": [

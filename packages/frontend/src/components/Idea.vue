@@ -7,6 +7,7 @@ import { useProjectStore } from '../stores/project-store'
 import { useUIModalStore } from '../stores/ui/modal-store'
 import type { IdeaUIState } from '../stores/ui/idea-ui-state'
 import IdeasList from './IdeasList.vue'
+import IdeaEvidence from './IdeaEvidence.vue'
 import ContextMenu, { type ContextMenuItem } from './ContextMenu.vue'
 import { useLongPress } from '../composables/useLongPress'
 import { ArrowUpLeft, CircleDot } from 'lucide-vue-next'
@@ -313,6 +314,7 @@ watch(isExpanded, (newVal) => {
         <div v-if="idea.status.comment" class="idea-comment">
           {{ idea.status.comment }}
         </div>
+        <IdeaEvidence v-if="idea.status.state === 'implemented'" :key="idea.id" :comment="idea.status.comment ?? ''" />
       </div>
     </div>
 
