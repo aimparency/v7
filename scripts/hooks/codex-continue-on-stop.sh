@@ -100,14 +100,15 @@ fi
 log_note=""
 if [[ -n "$repo_root" && -s "$repo_root/.bowman/runtime/continue-hook-log" ]]; then
   log_file="$repo_root/$(head -n 1 "$repo_root/.bowman/runtime/continue-hook-log")"
-  log_note=" Progress log for the human: after each finished step append one succinct line to $log_file (idea id and title, what changed, commit hash, or the question it is parked on)."
+  log_note=" Per step (idea, result, commit or blocker), append one succinct line to $log_file."
 fi
 
 
 
 node -e '
   const fs = require("fs");
-  const [state, activeLoop, defaultLoop, logNote] = process.argv.slice(1);
+  const [state, activeLoop, defaultLoop, logNote, repo, freshNote] = process.argv.slice(1);
+  const event = JSON.parse(fs.readFileSync(0, "utf8"));
   const HUMAN_HEADING = /^## When the agent asks for the human[ \t]*$/m;
   const parse = (file) => {
     if (!file || !fs.existsSync(file)) return {};
@@ -117,8 +118,43 @@ node -e '
   };
   const active = parse(activeLoop);
   const fallback = parse(defaultLoop);
+  // Optional footer in the work field. A malformed footer must never suppress
+  // the normal work instructions. Human requests bypass rotation entirely.
+  function reminder(work) {
+    const match = /^## Short reminders \(full every (\d+)\)[ \t]*$/m.exec(work);
+    if (!match) return work;
+    const full = work.slice(0, match.index).trim() || work;
+    const interval = Number(match[1]);
+    if (!repo || !event.session_id || !Number.isSafeInteger(interval) || interval < 2) return full;
+    const lines = work.slice(match.index + match[0].length).trim().split(/\r?\n/);
+    const choices = [];
+    let total = 0;
+    for (const line of lines) {
+      const row = /^- (\d+)\s*\|\s*(.+)$/.exec(line.trim());
+      if (!row || !Number.isSafeInteger(total += Number(row[1]))) return full;
+      choices.push({ end: total, text: row[2] });
+    }
+    if (!total) return full;
+    const path = require("node:path");
+    const digest = value => require("node:crypto").createHash("sha256").update(value).digest("hex");
+    const dir = path.join(repo, ".bowman", "runtime", "hook-turns");
+    const file = path.join(dir, digest(String(event.session_id)));
+    const run = digest(JSON.stringify([activeLoop, work, logNote]));
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+      const turn = previous.run === run && Number.isSafeInteger(previous.next) ? previous.next : 0;
+      const tmp = file + "." + process.pid;
+      fs.writeFileSync(tmp, JSON.stringify({ run, next: (turn + 1) % interval }), { flag: "wx" });
+      fs.renameSync(tmp, file);
+      if (turn === 0 || freshNote) return full;
+      const draw = Math.random() * total;
+      return choices.find(choice => draw < choice.end)?.text ?? full;
+    } catch { return full; }
+  }
+
   const text = state === "requested"
     ? active.human ?? fallback.human ?? "Before waiting for a human, re-check the Aimparency MCP for actionable work. If input is still indispensable, restate the blocker and end with [AIMPARENCY_CONFIRM_HUMAN_BLOCK]."
-    : active.work ?? fallback.work ?? "Continue working autonomously using the Aimparency MCP. When human input is indispensable, state it and end with [AIMPARENCY_REQUEST_HUMAN].";
-  process.stdout.write(JSON.stringify({ decision: "block", reason: text + logNote }) + "\n");
-' "$human_wait_state" "$active_loop" "$default_loop" "$log_note$fresh_note"
+    : reminder(active.work ?? fallback.work ?? "Continue working autonomously using the Aimparency MCP. When human input is indispensable, state it and end with [AIMPARENCY_REQUEST_HUMAN].");
+  process.stdout.write(JSON.stringify({ decision: "block", reason: text + logNote + freshNote }) + "\n");
+' "$human_wait_state" "$active_loop" "$default_loop" "$log_note" "$repo_root" "$fresh_note" <<<"$stop_event"

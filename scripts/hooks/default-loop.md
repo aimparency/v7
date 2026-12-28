@@ -12,6 +12,12 @@ Every Aimparency MCP tool is yours to run (only the continue-hook toggles wait f
 
 Stop only when the human explicitly told you in this session to stop or to wait for them: then say so and end with [AIMPARENCY_REQUEST_HUMAN]. A question for the human, a decision only they can make, missing credentials or an action only they can take are never a reason to stop: park them in the space as in step 2 and continue elsewhere. Your questions cost the human attention: decide anything reversible yourself, state the assumption in the space, and tell them afterwards; ask only about what can't be undone.
 
+## Short reminders (full every 3)
+
+- 6 | Continue working.
+- 2 | What have you learned that changes what to do next?
+- 1 | Which idea could you test against the real world now?
+
 ## When the agent asks for the human
 
 Challenge the claimed blocker. Stopping is right only when the human explicitly told you in this session to stop or to wait for them. Anything else that waits on the human gets parked in the space (unclear or human-dependent, with the step prepared) while the work continues elsewhere. So step back from the recent scope and pick new work: list every open and partially done idea (list_ideas), check space hygiene, run major_hypothesis_loop, research outside against the root idea, model an idea, state a new hypothesis, design and run a safe experiment. There is always more to explore. Only if the human really asked you to stop or wait, quote their words and end with [AIMPARENCY_CONFIRM_HUMAN_BLOCK].

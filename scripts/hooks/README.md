@@ -139,3 +139,22 @@ This contract test installs into a disposable Git repository and verifies JSON,
 stdin consumption, the MCP-specific continuation reason, both stop escape
 variables, the two-stage human-wait challenge, nested-directory invocation,
 executability, and exclusion of the wrapped-worker notifier.
+
+### Short reminders
+
+The default sends the full instructions on stops 1, 4, 7 and so on per session.
+Other stops draw one reminder at random. Edit the end of the work field in
+Hook → Manage to change the interval and relative weights, for example
+
+```md
+## Short reminders (full every 3)
+
+- 3 | Continue working.
+- 1 | What did you learn that changes the plan?
+```
+
+Here the first reminder has a 75% chance on each short turn. Zero excludes a
+line. Remove the section to always send full instructions. A session without
+an ID receives full instructions. Requests for the human use their own section
+and do not advance the count. Changing the work text or starting a new progress
+log resets the sequence. Counters live under `.bowman/runtime/hook-turns/`.

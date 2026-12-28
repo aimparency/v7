@@ -76,6 +76,28 @@ loop_output="$(printf '{"hook_event_name":"Stop"}\n' | "$HOOK")"
 loop_human_output="$(printf '%s\n' '{"hook_event_name":"Stop","last_assistant_message":"Need input. [AIMPARENCY_REQUEST_HUMAN]"}' | "$HOOK")"
 node -e 'const x=JSON.parse(process.argv[1]); if(x.decision!=="block" || x.reason!=="Refactor one module, then stop asking.") process.exit(1)' "$loop_output"
 node -e 'const x=JSON.parse(process.argv[1]); if(!x.reason.includes("Challenge the claimed blocker")) process.exit(1)' "$loop_human_output"
+# The first stop and every third one thereafter carry the full text.
+cat >"$TARGET/.bowman/hook-loops/refactor.md" <<'LOOP'
+# Rotate
+Full instructions.
+
+## Short reminders (full every 3)
+- 0 | Never.
+- 4 | Go on.
+LOOP
+reminder_reason() {
+  printf '{"session_id":"%s","last_assistant_message":"%s"}\n' "$1" "${2:-}" | "$HOOK" |
+    node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).reason'
+}
+[[ "$(reminder_reason alpha)" == "Full instructions." ]]
+[[ "$(reminder_reason alpha)" == "Go on." ]]
+[[ "$(reminder_reason beta)" == "Full instructions." ]]
+[[ "$(reminder_reason alpha '[AIMPARENCY_REQUEST_HUMAN]')" == "Challenge the claimed blocker"* ]]
+[[ "$(reminder_reason alpha)" == "Go on." ]]
+[[ "$(reminder_reason alpha)" == "Full instructions." ]]
+echo '- broken' >>"$TARGET/.bowman/hook-loops/refactor.md"
+[[ "$(reminder_reason alpha)" == "Full instructions." ]]
+[[ "$(reminder_reason alpha)" == "Full instructions." ]]
 printf '../etc\n' >"$TARGET/.bowman/runtime/continue-hook-loop"
 bad_slug_output="$(printf '{"hook_event_name":"Stop"}\n' | "$HOOK")"
 node -e 'const x=JSON.parse(process.argv[1]); if(!x.reason.includes("get_prioritized_ideas")) process.exit(1)' "$bad_slug_output"

@@ -125,6 +125,9 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown, true))
         <label class="stack">
           <span class="section-title">When the agent tries to stop</span>
           <textarea v-model="draft.work" rows="12"></textarea>
+          <small class="hint">Optional: end with <code>## Short reminders (full every 3)</code>
+            and weighted lines like <code>- 2 | Continue working.</code>
+            The full text runs first, then every third time.</small>
         </label>
         <label class="stack">
           <span class="section-title">When the agent asks for the human (empty: the default's)</span>
