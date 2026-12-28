@@ -1,3 +1,4 @@
+import { settleBranches, OUTER_MARGIN_FACTOR, FLOW_FORCE, GLOBAL_FORCE } from '../utils/settle-branches'
 import { indexBranches, visibleBranches } from "../utils/progressive-graph"
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useDataStore } from '../stores/data'
@@ -12,9 +13,6 @@ import { minimumGapPush, similarityPairs, type SemanticPair } from '../utils/aut
 import { centreOf, loadSubspaceLayout, placeAround, saveSubspaceLayout } from '../utils/subspace-layout'
 
 // Constants
-const OUTER_MARGIN_FACTOR = 2
-const FLOW_FORCE = 0.5
-const GLOBAL_FORCE = 0.14
 // The minimum distance's push per separation weight while the Layout panel is
 // open: at the default weight (4), about as strong as a connection's pull.
 const MINIMUM_GAP_FORCE = 0.1
@@ -200,6 +198,8 @@ export function useGraphSimulation() {
     
     const SPACING_FACTOR = 64
     const newNodes: GraphNode[] = []
+    const added = new Set<string>()
+    const expanding = nodes.value.length > 0 && !!projection.value
     // A space that closes: its node appears at its ideas' centre of mass (they
     // are still in nodeMap during this pass), and their layout is kept. One
     // that opens: its ideas appear in their kept layout, their centre of mass
@@ -235,6 +235,7 @@ export function useGraphSimulation() {
       const isLoadable = loadableSet ? loadableSet.has(raw.id) : false
 
       if (!existing) {
+        if (expanding && projection.value?.visible.has(raw.id)) added.add(raw.id)
         const loaded = loadedPositions.get(raw.id)
         const anchor = raw.spawnNear ?? (projection.value ? branches.value.parent.get(raw.id) : undefined)
         const near = anchor ? nodeMap.get(anchor)?.pos : undefined
@@ -292,7 +293,6 @@ export function useGraphSimulation() {
       }
     }
     
-    nodes.value = newNodes
     
     const newLinks: GraphLink[] = []
     rawLinks.forEach(l => {
@@ -319,6 +319,8 @@ export function useGraphSimulation() {
     newLinks.forEach((link, index) => {
       link.forceWeight = flowForceWeights[index]!
     })
+    if (added.size) settleBranches(newNodes, newLinks, added, graphUIStore.graphSelectedIdeaId)
+    nodes.value = newNodes
     links.value = newLinks
     
     if (newNodes.length > 0) {
