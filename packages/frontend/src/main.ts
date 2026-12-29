@@ -11,7 +11,17 @@ await loadRuntimeConfig()
 // Registered before any component, so no dialog's capture handler can hide Backspace from it.
 blockBackspaceNavigation()
 
-const { default: App } = await import('./App.vue')
+const { default: App } = await import('./App.vue').catch(error => {
+  // Vue and the toast handler aren't mounted yet.
+  const status = document.getElementById('startup-status')
+  const reload = document.getElementById('startup-reload')
+  if (status) status.textContent = 'Aimparency could not load.'
+  if (reload) {
+    reload.hidden = false
+    reload.addEventListener('click', () => window.location.reload())
+  }
+  throw error
+})
 
 const app = createApp(App)
 

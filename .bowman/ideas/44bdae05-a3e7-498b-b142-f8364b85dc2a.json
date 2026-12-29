@@ -1,0 +1,24 @@
+{
+  "id": "44bdae05-a3e7-498b-b142-f8364b85dc2a",
+  "text": "Offer a reload when the app module fails to load before Vue mounts",
+  "description": "A failed App.vue dynamic import leaves the static Loading Aimparency message indefinitely. Replace it with an accessible failure message and manual reload. Avoid automatic reload loops.",
+  "archived": false,
+  "color": "#2a4962",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "bd292a4b-146a-43fe-afc9-2c66be52c199"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "implemented",
+    "comment": "Vite production build passed. Playwright Chromium with intercepted built assets passed 1/1. Blocking App JS through preload and import displayed the failure. Restoring access and clicking Reload mounted Vue and removed the fallback.",
+    "date": 1798512669837
+  },
+  "intrinsicValue": 0,
+  "cost": 1,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}
