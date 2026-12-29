@@ -32,7 +32,15 @@ const selectedIndex = ref(0)
 // Past the last card: everything was decided or put off for later.
 const finished = ref(false)
 // The option waiting for its text (an answer, what to change), and that text.
-const replying = ref<DecisionOption | null>(null)
+const replying = ref<{
+  id: string
+  title: string
+  project: string
+  state: string
+  comment: string
+  placeholder: string
+} | null>(null)
+const saving = ref(false)
 const replyText = ref('')
 const error = ref('')
 const listRef = ref<HTMLElement | null>(null)
@@ -52,7 +60,20 @@ const toggleState = (state: string) => {
     ? shownStates.value.filter(shown => shown !== state)
     : [...shownStates.value, state]
 }
-const selected = computed(() => finished.value ? null : entries.value[selectedIndex.value] ?? null)
+// The entries can be reordered or replaced by live updates while typing.
+const replyIndex = computed(() => {
+  const draft = replying.value
+  if (!draft || draft.project !== projectStore.projectPath) return -1
+  return entries.value.findIndex(({ idea }) => idea.id === draft.id && idea.text === draft.title
+    && idea.status.state === draft.state && idea.status.comment === draft.comment)
+})
+const selected = computed(() => {
+  if (replying.value) return entries.value[replyIndex.value] ?? null
+  return finished.value ? null : entries.value[selectedIndex.value] ?? null
+})
+watch(replyIndex, index => {
+  if (index >= 0) selectedIndex.value = index
+})
 const options = computed(() => selected.value ? decisionOptions(selected.value.idea, dataStore.ideas) : [])
 const parents = computed(() => (selected.value?.idea.supportedIdeas ?? [])
   .map(id => dataStore.ideas[id]?.text)
@@ -72,8 +93,10 @@ watch(selectedIndex, async () => {
 })
 
 const apply = async (changes: StatusChange[]) => {
+  if (saving.value) return null
   error.value = ''
   const before = changes.map(change => ({ ideaId: change.ideaId, status: dataStore.ideas[change.ideaId]!.status }))
+  saving.value = true
   try {
     for (const change of changes) await dataStore.updateIdea(projectStore.projectPath, change.ideaId, { status: change.status })
     return before
@@ -81,14 +104,19 @@ const apply = async (changes: StatusChange[]) => {
     if (isReadOnlyError(failure)) useToastStore().error('Cannot change status', failure)
     else error.value = failure instanceof Error ? failure.message : String(failure)
     return null
+  } finally {
+    saving.value = false
   }
 }
 
 const choose = async (option: DecisionOption | undefined) => {
   const idea = selected.value?.idea
-  if (!idea || !option) return
-  if (option.kind === 'reply' && replying.value !== option) {
-    replying.value = option
+  if (!idea || !option || saving.value) return
+  if (option.kind === 'reply' && !replying.value) {
+    replying.value = {
+      id: idea.id, title: idea.text, project: projectStore.projectPath, state: idea.status.state,
+      comment: idea.status.comment, placeholder: option.placeholder
+    }
     replyText.value = ''
     await nextTick()
     replyInput.value?.focus()
@@ -100,12 +128,14 @@ const choose = async (option: DecisionOption | undefined) => {
   replying.value = null
 }
 const submitReply = () => {
-  if (replyText.value.trim()) void choose(replying.value ?? undefined)
+  if (replying.value && replyText.value.trim()) void choose(options.value.find(option => option.kind === 'reply'))
 }
 
 const undo = async () => {
-  const before = undoStack.value.pop()
+  if (saving.value) return
+  const before = undoStack.value[undoStack.value.length - 1]
   if (!before || !(await apply(before))) return
+  undoStack.value.pop()
   await nextTick()
   const index = entries.value.findIndex(entry => entry.idea.id === before[0]!.ideaId)
   if (index >= 0) selectedIndex.value = index
@@ -140,6 +170,7 @@ const edit = () => {
 const handleKeydown = (event: KeyboardEvent) => {
   if (modalStore.showIdeaEditModal) return
   event.stopPropagation()
+  if (event.isComposing || (saving.value && replying.value)) return
   if (replying.value) {
     // Typing: Enter sends (Shift+Enter is a new line), Escape abandons it.
     if (event.key === 'Escape') {
@@ -198,7 +229,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown, true))
     @request-close="emit('close')"
   >
     <div id="review-inbox">
-      <div class="filters">
+      <div class="filters" :inert="!!replying || saving">
         <div class="states" role="group" aria-label="Show">
           <button
             v-for="state in AWAITING_HUMAN_STATES"
@@ -234,7 +265,12 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown, true))
         </div>
       </div>
 
-      <p v-if="entries.length === 0" class="empty">Nothing is waiting on you.</p>
+      <div v-if="replying && !selected" class="reply">
+        <p v-if="!saving" role="alert">This question changed. Copy your draft before dismissing it.</p>
+        <textarea readonly aria-label="Unsent draft" :value="replyText" />
+        <button :disabled="saving" @click="replying = null">Dismiss</button>
+      </div>
+      <p v-else-if="entries.length === 0" class="empty">Nothing is waiting on you.</p>
 
       <template v-else-if="view === 'cards'">
         <div v-if="finished" class="card finished">
@@ -258,14 +294,15 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown, true))
           </div>
 
           <div class="card-actions">
-            <ol class="options">
-              <li v-for="(option, index) in options" :key="index" :class="[option.kind, { active: replying === option }]">
+            <ol class="options" :inert="!!replying || saving">
+              <li v-for="(option, index) in options" :key="index" :class="[option.kind, { active: replying && option.kind === 'reply' }]">
                 <button @click="choose(option)"><kbd>{{ index + 1 }}</kbd> {{ option.label }}</button>
               </li>
             </ol>
             <form v-if="replying" class="reply" @submit.prevent="submitReply">
-              <textarea ref="replyInput" v-model="replyText" rows="3" :placeholder="replying.kind === 'reply' ? replying.placeholder : ''" />
-              <button type="submit" :disabled="!replyText.trim()">Send <kbd>Enter</kbd></button>
+              <textarea ref="replyInput" v-model="replyText" rows="3" :placeholder="replying.placeholder" :readonly="saving" />
+              <button type="button" :disabled="saving" @click="replying = null">Cancel</button>
+              <button type="submit" :disabled="saving || !replyText.trim()">Send <kbd>Enter</kbd></button>
             </form>
           </div>
         </div>
@@ -424,7 +461,9 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown, true))
     gap: 0.4rem;
     align-items: flex-end;
 
-    & textarea { flex: 1; }
+    flex-wrap: wrap;
+    & textarea { flex: 1; min-width: 10rem; }
+    & p { flex-basis: 100%; }
   }
 
   & .list {

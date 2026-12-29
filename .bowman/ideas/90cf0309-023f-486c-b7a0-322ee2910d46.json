@@ -15,7 +15,7 @@
         1.39,
         2.08
       ],
-      "weight": 1
+      "weight": 15.833333333333334
     },
     {
       "ideaId": "3ebec4b7-5812-4d70-ab91-847fc8a30a87",
@@ -23,7 +23,7 @@
         -2.32,
         -2.95
       ],
-      "weight": 1,
+      "weight": 15.833333333333334,
       "hypothesis": "If sampled items are reliable, a batch click clears the queue without giving up explicit confirmation. Uncertain: the agents' real error rate is unknown."
     },
     {
@@ -32,7 +32,7 @@
         -1.56,
         -3.41
       ],
-      "weight": 1,
+      "weight": 15.833333333333334,
       "hypothesis": "Fresh work is easier to judge, so ordering by warmth shortens review time. Uncertain whether warmth correlates with reviewability."
     },
     {
@@ -41,7 +41,7 @@
         1.12,
         3.58
       ],
-      "weight": 1,
+      "weight": 15.833333333333334,
       "hypothesis": "Activity warmth can order the review queue so work is judged while fresh. Uncertain whether warmth correlates with how easy an idea is to review."
     },
     {
@@ -50,8 +50,18 @@
         -3.15,
         2.03
       ],
-      "weight": 1,
+      "weight": 15.833333333333334,
       "hypothesis": "Human decisions are the scarce input; matching AI proposal rate to human decision rate (WorkOS queue metrics) keeps that input from being wasted on stale or rubber-stamped items."
+    },
+    {
+      "ideaId": "d66bccc1-4073-4bed-be22-df0e9d668dc3",
+      "relativePosition": [
+        1.41,
+        3.48
+      ],
+      "weight": 5,
+      "hypothesis": "A reply stays on its original idea across priority updates and never reopens a different or already resolved card. Refute with a wrong-ID update in the component tests.",
+      "reflection": "Priority reorder previously wrote the answer for blocked to done. The same test now records one update for blocked. Changed or resolved cards send zero updates. Protection covers updates already received by the client, not concurrent backend writes after submission."
     }
   ],
   "supportedIdeas": [
@@ -66,7 +76,7 @@
   },
   "intrinsicValue": 0,
   "cost": 1,
-  "selfWeight": 1,
+  "selfWeight": 15.833333333333334,
   "duration": 1,
   "costVariance": 0,
   "valueVariance": 0
