@@ -5,19 +5,29 @@
   "archived": false,
   "color": "#745932",
   "tags": [],
-  "supportingConnections": [],
+  "supportingConnections": [
+    {
+      "ideaId": "dafca01c-0c83-40f1-9082-a4a8484b13a4",
+      "relativePosition": [
+        -1.64,
+        -3.37
+      ],
+      "weight": 10,
+      "hypothesis": "A second checkout can verify a confirmed proof against the same commit using an independent Bitcoin node."
+    }
+  ],
   "supportedIdeas": [
     "bd66942d-aaca-4eaf-b814-0bd48083d5c8"
   ],
   "committedIn": [],
   "status": {
-    "state": "open",
-    "comment": "",
-    "date": 1795650516702
+    "state": "human-dependent",
+    "comment": "Which public commit, if any, should be submitted to OpenTimestamps calendars using dafca01c? CLI implemented. Two Node tests passed. Real client 0.8.0 with offline calendar stub and blocked socket connections saved a pending proof for 426ecc1f, returned nonzero for pending, and rejected cc599acd. No live submission or confirmed timestamp.",
+    "date": 1798513547624
   },
   "intrinsicValue": 0,
   "cost": 2,
-  "selfWeight": 1,
+  "selfWeight": 90,
   "duration": 1,
   "costVariance": 0,
   "valueVariance": 0

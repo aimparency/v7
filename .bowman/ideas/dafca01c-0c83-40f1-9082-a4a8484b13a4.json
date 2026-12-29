@@ -1,0 +1,24 @@
+{
+  "id": "dafca01c-0c83-40f1-9082-a4a8484b13a4",
+  "text": "Submit a detached timestamp for one approved public Aimparency revision",
+  "description": "Choose a full public commit ID in place of REV. Use opentimestamps-client with ots on PATH. First inspect node scripts/bowman-timestamp.mjs statement REV. On approval only, run node scripts/bowman-timestamp.mjs stamp REV proof.ots from the repository. Keep the ID and proof. After confirmation run ots upgrade proof.ots then node scripts/bowman-timestamp.mjs verify REV proof.ots using a synced node. Repeat on another checkout. Reject pending or failed verification. https://github.com/opentimestamps/opentimestamps-client",
+  "archived": false,
+  "color": "#807334",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "582ee19e-8078-4a1c-a1e9-153055fc7bd3"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "ai-proposition",
+    "comment": "No live submission made. Choose a public commit before contacting calendars.",
+    "date": 1798513547376
+  },
+  "intrinsicValue": 0,
+  "cost": 1,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}
