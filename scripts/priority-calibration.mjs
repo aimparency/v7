@@ -10,11 +10,15 @@ import { execFileSync } from "node:child_process";
 
 const root = process.argv[2] ?? ".";
 const ideasDir = path.join(root, ".bowman", "ideas");
-const log = execFileSync("git", ["-C", root, "log", "--numstat", "--format=@@%s"], { encoding: "utf8", maxBuffer: 1 << 30 });
+const log = execFileSync("git", ["-C", root, "log", "--numstat", "--topo-order", "--format=@@%P|%s"], { encoding: "utf8", maxBuffer: 1 << 30 });
 
 const commits = [];
 for (const line of log.split("\n")) {
-  if (line.startsWith("@@")) commits.push({ subject: line.slice(2), churn: 0 });
+  if (line.startsWith("@@")) {
+    const split = line.indexOf("|");
+    const parent = line.slice(2, split).split(" ")[0];
+    commits.push({ parent, subject: line.slice(split + 1), churn: 0 });
+  }
   const stat = line.match(/^(\d+)\t(\d+)\t(.+)$/);
   if (stat && !stat[3].startsWith(".bowman") && !stat[3].endsWith("lock.yaml")) commits.at(-1).churn += Number(stat[1]) + Number(stat[2]);
 }
@@ -42,6 +46,24 @@ function realizedIncreases(file, current) {
   return increases;
 }
 
+// Do not treat a cost committed alongside the code as a prediction. Use
+// the first parent before the earliest citation in Git topological order.
+// A missing or unreadable record is unknown, not a default estimate.
+function priorCost(parent, file) {
+  if (!parent) return null;
+  for (const dir of ["ideas", "aims"]) {
+    try {
+      const raw = execFileSync("git", ["-C", root, "show", parent + ":.bowman/" + dir + "/" + file],
+        { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+      const { cost } = JSON.parse(raw);
+      return Number.isFinite(cost) && cost > 0 ? cost : null;
+    } catch {
+      // The former aims directory predates the ideas layout.
+    }
+  }
+  return null;
+}
+
 const rows = [];
 const paid = [];
 for (const file of fs.readdirSync(ideasDir)) {
@@ -52,7 +74,11 @@ for (const file of fs.readdirSync(ideasDir)) {
   }
   if (idea.status?.state !== "implemented") continue;
   const cited = commits.filter((c) => c.churn > 0 && c.subject.includes(idea.id.slice(0, 8)));
-  if (cited.length) rows.push({ cost: idea.cost ?? 1, churn: cited.reduce((sum, c) => sum + c.churn, 0) });
+  if (cited.length) rows.push({
+    cost: idea.cost ?? 1,
+    prior: priorCost(cited.at(-1).parent, file),
+    churn: cited.reduce((sum, c) => sum + c.churn, 0),
+  });
 }
 
 const ranks = (values) => {
@@ -84,6 +110,16 @@ const rho = (set) => spearman(set.map((r) => r.cost), set.map((r) => r.churn)).t
 console.log(`implemented ideas cited by commits with code churn: ${rows.length}, with a non-default cost: ${estimated.length}`);
 console.log(`Spearman(cost, churn): all ${rho(rows)}, non-default cost only ${rho(estimated)}`);
 if (estimated.length < 30) console.log("Too few estimated ideas to calibrate (< 30); rerun as estimates accumulate.");
+
+const prior = rows.filter(r => r.prior !== null);
+const predictions = prior.filter(r => r.prior !== 1);
+const changed = prior.filter(r => r.cost !== r.prior);
+console.log(`before first cited change: ${prior.length} known, ${rows.length - prior.length} unknown, ${changed.length} later changed, ${predictions.length} non-default`);
+if (predictions.length > 1) {
+  const historical = predictions.map(r => ({ ...r, cost: r.prior }));
+  console.log(`Spearman(cost, churn) on the same non-default prior sample: prior ${rho(historical)}, current ${rho(predictions)}`);
+}
+if (predictions.length < 30) console.log("Too few non-default prior estimates to calibrate (< 30).");
 
 const sum = (values) => values.reduce((total, value) => total + value, 0);
 console.log(`ideas with recorded harness dollars: ${paid.length}, $${sum(paid.map((r) => r.nominal)).toFixed(2)} nominal, $${sum(paid.map((r) => r.usd)).toFixed(2)} in today's money`);

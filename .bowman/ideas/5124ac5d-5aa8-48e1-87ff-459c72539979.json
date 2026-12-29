@@ -1,0 +1,26 @@
+{
+  "id": "5124ac5d-5aa8-48e1-87ff-459c72539979",
+  "text": "Compare cost estimates recorded before the first cited code commit with later edits",
+  "description": "OBSERVED scripts/priority-calibration.mjs uses current costs, which can include hindsight. Compare with the cost stored in the parent of the earliest cited code-changing commit. Report missing history separately. Churn is only a proxy for effort, not an outcome.",
+  "archived": false,
+  "color": "#2d3466",
+  "tags": [
+    "hypothesis"
+  ],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "b2a7c3cf-224a-4933-bcae-fd99e85d38e9"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "implemented",
+    "comment": "node --test scripts/priority-calibration.test.mjs passes with a reversed estimate, older aims layout, repeat citations and unavailable history. Real run on 89b48d08 found 107 implemented ideas with cited churn, 72 prior costs, 35 unknown. Of 32 non-default prior estimates, Spearman with churn was 0.53, same with present costs. No net change in any of 72 known costs.",
+    "date": 1798514034986
+  },
+  "intrinsicValue": 0,
+  "cost": 2,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}
