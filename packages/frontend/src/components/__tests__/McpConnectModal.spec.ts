@@ -90,7 +90,9 @@ describe('McpConnectModal with a public address', () => {
 })
 
 describe('McpAuthorizeModal', () => {
-  const { pending, approve, deny } = vi.hoisted(() => ({ pending: vi.fn(), approve: vi.fn(), deny: vi.fn() }))
+  const pending = vi.fn()
+  const approve = vi.fn()
+  const deny = vi.fn()
 
   it('shows who asks, lets the person choose spaces and sends the browser back with the approval', async () => {
     const { trpc } = await import('../../trpc') as unknown as { trpc: Record<string, unknown> }

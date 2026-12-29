@@ -12,7 +12,7 @@
   "committedIn": [],
   "status": {
     "state": "implemented",
-    "comment": "Measured full titles in em, fit rows to circle chords, cached by title. Safe punctuation and camelCase breaks, grapheme-aware Latin fallback hyphens. 10 unit tests, vue-tsc and Vite build passed. Chromium reported 0 overflowing corners for 6314 SVG lines from 1011 titles at 21 and 100 px radius. Production app on project copy passed for 70 lines in 13 visible labels. Dictionary breaks remain separate.",
+    "comment": "Measured full titles in em, fit rows to circle chords, cached by title. Safe punctuation and camelCase breaks, grapheme-aware Latin fallback hyphens. 10 unit tests, vue-tsc and Vite build passed. Chromium reported 0 overflowing corners for 6314 SVG lines from 1011 titles at 21 and 100 px radius. Production app on project copy passed for 70 lines in 13 visible labels. Dictionary breaks remain separate. Follow-up: shrink intact tokens when Intl.Segmenter is unavailable. Chromium mounted seven visible labels with segmentation disabled on an isolated production build. vue-tsc passed. Full working-tree suite 539/539 including a no-canvas fallback. Removed nested mock hoisting warning. Two jsdom canvas warnings remain.",
     "date": 1798513779422
   },
   "intrinsicValue": 0,

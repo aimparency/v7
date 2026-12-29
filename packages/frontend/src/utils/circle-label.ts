@@ -9,7 +9,10 @@ export const labelFontSize = 32
 type Measure = (text: string) => number
 type Part = { text: string, space: boolean, width: number, suffix: string }
 type Row = { text: string, y: number }
-const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+// Without grapheme boundaries, shrink a whole token instead of splitting it.
+const graphemes = typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  : null
 
 function partsOf(title: string, measure: Measure) {
   const parts: Part[] = []
@@ -20,7 +23,7 @@ function partsOf(title: string, measure: Measure) {
       space = false
     }
     for (const token of word.split(/(?<=[./_-])|(?<=\p{Ll})(?=\p{Lu})/u)) {
-      if (measure(token) <= maxWordWidth) {
+      if (!graphemes || measure(token) <= maxWordWidth) {
         add(token)
         continue
       }
@@ -94,7 +97,9 @@ export function fitCircleLabel(title: string, measure: Measure) {
 
 export function createLabelLayout() {
   const cache = new Map<string, ReturnType<typeof fitCircleLabel>>()
-  const context = document.createElement('canvas').getContext('2d')
+  const context = typeof CanvasRenderingContext2D === 'undefined'
+    ? null
+    : document.createElement('canvas').getContext('2d')
   if (context) context.font = labelFontSize + 'px monospace'
   const measure = (text: string) => context ? context.measureText(text).width / labelFontSize : Array.from(text).length
   return (title: string) => {

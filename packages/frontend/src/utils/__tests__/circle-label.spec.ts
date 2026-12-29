@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fitCircleLabel, labelFontSize } from '../circle-label'
 
 const width = (text: string) => Array.from(text).reduce((sum, char) => sum + (char === 'W' ? 1 : 0.6), 0)
@@ -34,4 +34,20 @@ describe('circle label', () => {
     const { rows } = fitCircleLabel(cluster.repeat(30), width)
     for (const row of rows) expect(row.text.replace(/-$/, '').split(cluster).join('')).toBe('')
   })
+})
+
+it('keeps unsplittable tokens intact without canvas or a grapheme segmenter', async () => {
+  vi.resetModules()
+  vi.stubGlobal('Intl', { Segmenter: undefined })
+  vi.stubGlobal('CanvasRenderingContext2D', undefined)
+  try {
+    const { createLabelLayout } = await import('../circle-label')
+    const layout = createLabelLayout()
+    const title = '👨‍👩‍👧‍👦'.repeat(12)
+    expect(layout(title).rows).toEqual([{ text: title, y: 0 }])
+    expect(layout(title)).toBe(layout(title))
+  } finally {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  }
 })
