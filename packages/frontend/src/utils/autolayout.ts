@@ -50,7 +50,7 @@ export interface LayoutChange {
   childId: string
   relativePosition: [number, number]
   shift: number // how far the offset moves, in radius sums
-  relevance: number // shift × √(span / mean span); changes are sorted by it, most relevant first
+  relevance: number // solver's estimate of the change's impact
 }
 
 export interface LayoutOptions {

@@ -10,13 +10,14 @@
 // the pasted report in ratings/<id>.json next to a copy of the metrics.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import { measureLayout } from '../../packages/frontend/src/utils/layout-metrics.ts'
 import { loadSnapshot, mulberry32 } from './snapshot.ts'
 import { loadProjects, solve, type Run } from './solve.ts'
 import type { SessionComparison, SessionData, SessionProject, SessionSide } from './viewer/session-data.ts'
 
-type Side = Pick<Run, 'settings' | 'weights'> // unset: the defaults
+type Side = Pick<Run, 'settings' | 'weights' | 'weightedPlacement'> // unset: the defaults
 export interface SessionDesign {
   description: string
   comparisons: { hypothesis: string; sides: [Side, Side] }[]
@@ -63,10 +64,17 @@ for (const [name, projectPath] of loadProjects(projectFilter)) {
         layout: snapshot.nodes.flatMap(node => result.positions.get(node.id)!.map(Math.round)),
         metrics: { ...measured, iterations: result.iterations, files: new Set(result.changes.map(change => change.parentId)).size }
       })
-      console.log(`${name}  comparison ${at + 1}  ${result.iterations} iterations  ${result.milliseconds} ms  crossings ${measured.crossings}`)
+      console.log(`${name}  comparison ${at + 1}  ${result.milliseconds} ms  crossings ${measured.crossings}`)
     }
     const { settings, layout, metrics: measured } = solved.get(key)!
-    sides[at]![sideIndex] ??= { settings, mechanics: side.weights, layouts: [] }
+    sides[at]![sideIndex] ??= {
+      settings,
+      mechanics: {
+        ...side.weights,
+        ...(side.weightedPlacement ? { algorithm: 'weighted placement' } : {})
+      },
+      layouts: []
+    }
     sides[at]![sideIndex]!.layouts.push(layout)
     metrics[at]!.push({ project: name, side: sideIndex === 0 ? 'left' : 'right', ...measured })
   }))
@@ -92,7 +100,9 @@ console.log(`session: ${path.join(out, `${id}.html`)}`)
 // renderer and shaders), inlined with the session into one file.
 function page(data: SessionData) {
   const build = path.join(LAB, 'results', '.viewer-build')
-  execFileSync('pnpm', ['--filter', 'frontend', 'exec', 'vite', 'build', path.join(LAB, 'viewer'), '--outDir', build, '--emptyOutDir', '--base', './', '--logLevel', 'warn'], { stdio: 'inherit' })
+  const requireFrontend = createRequire(new URL('../../packages/frontend/package.json', import.meta.url))
+  const vite = path.join(path.dirname(requireFrontend.resolve('vite/package.json')), 'bin', 'vite.js')
+  execFileSync(process.execPath, [vite, 'build', path.join(LAB, 'viewer'), '--outDir', build, '--emptyOutDir', '--base', './', '--logLevel', 'warn'], { stdio: 'inherit' })
   const inline = (text: string) => text.replace(/<\/script/gi, '<\\/script')
   return fs.readFileSync(path.join(build, 'index.html'), 'utf8')
     .replace(/<script type="module" crossorigin src="\.\/(assets\/[^"]+\.js)"><\/script>/, (_, file: string) =>

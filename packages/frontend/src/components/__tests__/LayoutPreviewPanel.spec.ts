@@ -5,7 +5,7 @@ import LayoutPreviewPanel from '../LayoutPreviewPanel.vue'
 import { DEFAULT_LAYOUT_SETTINGS, type LayoutChange } from '../../utils/autolayout'
 
 const change = (parentId: string, childId: string): LayoutChange => ({ parentId, childId, relativePosition: [1, 0], shift: 1, relevance: 1 })
-const base = { count: 0, settings: DEFAULT_LAYOUT_SETTINGS, saved: DEFAULT_LAYOUT_SETTINGS, solving: false }
+const base = { count: 0, method: 'current' as const, settings: DEFAULT_LAYOUT_SETTINGS, saved: DEFAULT_LAYOUT_SETTINGS, solving: false }
 
 describe('LayoutPreviewPanel', () => {
   beforeEach(() => setActivePinia(createPinia()))
@@ -23,6 +23,21 @@ describe('LayoutPreviewPanel', () => {
     const wrapper = mount(LayoutPreviewPanel, { props: { ...base, changes: [] } })
     expect(wrapper.find('.fader input').attributes('disabled')).toBeDefined()
     expect(wrapper.text()).toContain('Ideas changed: 0 of 0 (0 connections)')
+  })
+
+  it('lets weighted placement finish before applying and keeps the idea limit', async () => {
+    const wrapper = mount(LayoutPreviewPanel, {
+      props: { ...base, method: 'weighted', solving: true, changes: [change('p1', 'a'), change('p2', 'b')] }
+    })
+    expect(wrapper.find('[role=status]').text()).toBe('Solving…')
+    expect(wrapper.find('.btn-primary').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.settings').exists()).toBe(false)
+    await wrapper.setProps({ solving: false })
+    expect(wrapper.find('.btn-primary').attributes('disabled')).toBeUndefined()
+    await wrapper.find('.fader input').setValue(1)
+    expect(wrapper.emitted('update:count')).toEqual([[1]])
+    await wrapper.find('select').setValue('current')
+    expect(wrapper.emitted('update:method')).toEqual([['current']])
   })
 
   it('puts similarity first, apart from the connection solver', () => {

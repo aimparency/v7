@@ -720,7 +720,7 @@ onUnmounted(() => {
           </button>
         </div>
 
-        <button class="icon-btn text close-project" @click="closeProject">Spaces</button>
+        <button class="icon-btn text" @click="closeProject">Spaces</button>
       </div>
 
       <button
@@ -1041,8 +1041,6 @@ onUnmounted(() => {
     &.has-errors { background: #ff4444; }
     &.has-errors:hover { background: #ff6666; }
   }
-
-  .close-project { color: var(--text-muted); }
 
   .menu-toggle { display: none; }
 

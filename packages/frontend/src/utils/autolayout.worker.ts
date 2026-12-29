@@ -6,18 +6,23 @@
 import type { LayoutSettings } from 'shared'
 import { hubSpreads } from './layout-metrics'
 import { createLayoutSolver, createRelaxation, layoutOptions, type LayoutLink, type LayoutNode, type LayoutProgress, type LayoutSolver, type SemanticPair } from './autolayout'
+import { weightedLayoutPreview } from './weighted-placement'
+
+export type LayoutMethod = 'weighted' | 'current'
 
 export interface LayoutRequest {
   nodes: LayoutNode[]
   links: LayoutLink[]
   semanticPairs: SemanticPair[]
+  attributionShares: number[]
   settings: LayoutSettings
 }
 
-export type LayoutMessage = { start: LayoutRequest } | { settings: LayoutSettings }
+export type LayoutMessage = { start: LayoutRequest; method: LayoutMethod } | { settings: LayoutSettings }
 
 export interface LayoutResult extends LayoutProgress {
   done: boolean
+  positions?: Map<string, [number, number]>
 }
 
 let solver: LayoutSolver | null = null
@@ -72,6 +77,10 @@ const axis = (points: readonly (readonly [number, number])[], coordinate: 0 | 1)
 
 self.onmessage = ({ data }: MessageEvent<LayoutMessage>) => {
   if ('start' in data) {
+    if (data.method === 'weighted') {
+      self.postMessage({ ...weightedLayoutPreview(data.start), done: true } satisfies LayoutResult)
+      return
+    }
     start = data.start
     const { nodes, links, semanticPairs, settings } = data.start
     solver = createLayoutSolver(nodes, links, { ...layoutOptions(settings), semanticPairs })

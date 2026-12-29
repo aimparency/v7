@@ -14,6 +14,7 @@ export interface MeasuredLink {
   childId: string
   strength?: number // 0.25–0.75 like LayoutLink; default 0.5
   width?: number // the drawn arrow's width, for `arrowOverlap`
+  attributionShare?: number // share of the child's value delivered through this connection
 }
 
 export interface MeasureContext {
@@ -26,6 +27,8 @@ export interface MeasureContext {
 
 export interface LayoutMetrics {
   meanLength: number // per connection
+  weightedLength: number // radius sums, weighted by attribution share
+  areaFill: number // total idea area divided by the occupied bounding rectangle
   lengthMisfit: number // mean |length − spacing|; NaN without spacing
   crossings: number // pairs of connections without a shared idea whose arcs intersect
   weightedCrossings: number // the same, each counted as the product of the two strengths over 0.25
@@ -133,8 +136,26 @@ export function measureLayout(
     return narrowest / (2 * Math.PI / list.length)
   }).sort((left, right) => left - right)
 
+  let totalShare = 0
+  let weightedLength = 0
+  for (const { link, relative } of segments) {
+    const share = link.attributionShare ?? 0
+    weightedLength += relative * share
+    totalShare += share
+  }
+  let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity
+  let ideaArea = 0
+  for (const { position: [x, y], radius } of placed) {
+    left = Math.min(left, x - radius)
+    right = Math.max(right, x + radius)
+    top = Math.min(top, y - radius)
+    bottom = Math.max(bottom, y + radius)
+    ideaArea += Math.PI * radius ** 2
+  }
   return {
     meanLength: mean(segments.map(segment => segment.relative)),
+    weightedLength: totalShare > 0 ? weightedLength / totalShare : NaN,
+    areaFill: placed.length > 0 ? ideaArea / ((right - left) * (bottom - top)) : NaN,
     lengthMisfit: spacing === undefined ? NaN : mean(segments.map(segment => Math.abs(segment.relative - spacing))),
     crossings,
     weightedCrossings,
@@ -152,7 +173,7 @@ export function measureLayout(
 }
 
 // The arc the graph view draws from `from` (the child) to `to` (the parent).
-function arcPoints(from: Point, to: Point): Point[] {
+export function arcPoints(from: Point, to: Point): Point[] {
   const dx = to[0] - from[0]
   const dy = to[1] - from[1]
   const length = Math.hypot(dx, dy)
@@ -173,15 +194,15 @@ function arcPoints(from: Point, to: Point): Point[] {
 }
 
 interface Box { left: number; right: number; top: number; bottom: number }
-function boxOf(points: readonly Point[], margin = 0): Box {
+export function boxOf(points: readonly Point[], margin = 0): Box {
   const xs = points.map(point => point[0])
   const ys = points.map(point => point[1])
   return { left: Math.min(...xs) - margin, right: Math.max(...xs) + margin, top: Math.min(...ys) - margin, bottom: Math.max(...ys) + margin }
 }
-const boxesOverlap = (a: Box, b: Box) => a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom
+export const boxesOverlap = (a: Box, b: Box) => a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom
 
 // The sine of the angle at the first intersection of two arcs, or null.
-function arcsIntersect(a: readonly Point[], b: readonly Point[]): number | null {
+export function arcsIntersect(a: readonly Point[], b: readonly Point[]): number | null {
   for (let i = 0; i < a.length - 1; i++) {
     for (let j = 0; j < b.length - 1; j++) {
       if (!segmentsIntersect(a[i]!, a[i + 1]!, b[j]!, b[j + 1]!)) continue
@@ -195,7 +216,7 @@ function arcsIntersect(a: readonly Point[], b: readonly Point[]): number | null 
   return null
 }
 
-function distanceToPolyline(point: Point, line: readonly Point[]) {
+export function distanceToPolyline(point: Point, line: readonly Point[]) {
   let nearest = Infinity
   for (let i = 0; i < line.length - 1; i++) nearest = Math.min(nearest, distanceToSegment(point, line[i]!, line[i + 1]!))
   return nearest

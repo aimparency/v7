@@ -5,6 +5,27 @@ import { applyShares, describeSplits, shareUpdate, splitsSection, validatePercen
 
 export const repoTools: ToolDefinition[] = [
   {
+    name: "merge_idea_space",
+    description: "Copy the ideas, connections, archived ideas and phase tree of another idea space into this one. The source stays intact. Call without confirmationToken for a preview, then pass the returned token to apply it. Requires read access to the source and write access to the destination.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        space: SPACE_TOOL_PROPERTY,
+        sourceSpace: { type: "string", description: "Source space slug on this server, or an absolute project path on a server without accounts" },
+        confirmationToken: { type: "string", description: "Token returned by the preview for this source and destination" },
+      },
+      required: ["space", "sourceSpace"],
+    },
+    handler: async (args, trpcClient) => {
+      const result = await trpcClient.space.mergeIdeaSpace.mutate({
+        space: args.space as string,
+        sourceSpace: args.sourceSpace as string,
+        confirmationToken: args.confirmationToken as string | undefined,
+      });
+      return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+    },
+  },
+  {
     name: "import_github_issues",
     description: "Start or top up the space from a GitHub repository's open issues: one parent idea 'Open GitHub issues of owner/repo' with each issue as a child (title, body, issue URL, labels as tags). Pull requests are skipped; re-running only adds issues not imported yet. Public repos need no token; GITHUB_TOKEN in the backend's environment reaches private ones. Afterwards, connect the parent to the mission it serves and estimate value/cost of the issues worth doing.",
     inputSchema: {

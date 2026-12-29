@@ -22,6 +22,26 @@ function makeServer() {
   return server;
 }
 
+test('merge_idea_space previews before copying and uses the session space as destination', async () => {
+  const server = new MockServer();
+  registerTools(server as any, createCallerProxy(caller) as any, ctx.projectPath);
+  await caller.project.getMeta({ space: ctx.projectPath });
+  await caller.project.getMeta({ space: targetCtx.projectPath });
+  await caller.idea.createFloatingIdea({ space: targetCtx.projectPath, idea: { text: 'Source idea' } });
+
+  const args = { sourceSpace: targetCtx.projectPath };
+  const previewReply = await server.callTool('merge_idea_space', args);
+  assert.ok(!previewReply.isError, previewReply.content[0].text);
+  const preview = JSON.parse(previewReply.content[0].text);
+  assert.equal(preview.state, 'preview');
+  assert.equal(preview.ideas, 1);
+  assert.deepEqual(await caller.idea.list({ space: ctx.projectPath }), []);
+
+  const merged = await server.callTool('merge_idea_space', { ...args, confirmationToken: preview.confirmationToken });
+  assert.equal(JSON.parse(merged.content[0].text).state, 'merged');
+  assert.deepEqual((await caller.idea.list({ space: ctx.projectPath })).map(idea => idea.text), ['Source idea']);
+});
+
 beforeEach(async () => {
   ctx = createTestContext();
   targetCtx = createTestContext();

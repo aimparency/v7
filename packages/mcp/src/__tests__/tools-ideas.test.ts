@@ -377,6 +377,22 @@ test('MCP Tools - list_ideas uncommitted surfaces parented-but-unphased ideas th
   assert.ok(!floating.includes(c), 'floating MISSES the connected-but-unphased idea (the discoverability gap)');
 });
 
+test('get_prioritized_ideas tells clients with the old schema to refresh their MCP connection', async () => {
+  for (const sessionSpace of [undefined, ctx.projectPath]) {
+    const server = new MockServer();
+    registerTools(server as any, createCallerProxy(caller) as any, sessionSpace);
+
+    for (const oldParameter of ['graph', 'projectPath']) {
+      const stale = await server.callTool('get_prioritized_ideas', { [oldParameter]: ctx.projectPath });
+      assert.equal(stale.isError, true);
+      assert.match(stale.content[0].text, /Refresh the Aimparency MCP connection and retry with "space"/);
+    }
+
+    const current = await server.callTool('get_prioritized_ideas', { space: ctx.projectPath });
+    assert.ok(!current.isError, current.content[0].text);
+  }
+});
+
 test('get_prioritized_ideas falls back to connected uncommitted work when a phase has only containers', async () => {
   const server = new MockServer();
   registerTools(server as any, createCallerProxy(caller) as any);
@@ -419,9 +435,11 @@ test('get_prioritized_ideas falls back to connected uncommitted work when a phas
   assert.equal(payload.diagnostics.openLeafIdeas, 0);
   assert.equal(payload.diagnostics.uncommittedLeafIdeas, 1);
   assert.deepEqual(payload.ideas.map((idea: any) => idea.id), [childId]);
-  // The top idea comes oriented, saving the loop a get_idea_context call.
-  assert.equal(payload.topIdeaContext.idea.id, childId);
-  assert.deepEqual(payload.topIdeaContext.parents.map((parent: any) => parent.id), [parentId]);
+  assert.ok(!Object.hasOwn(payload, 'topIdeaContext'));
+  const context = await server.callTool('get_idea_context', { space: ctx.projectPath, ideaId: childId });
+  const detail = JSON.parse(context.content[0].text);
+  assert.equal(detail.idea.id, childId);
+  assert.deepEqual(detail.parents.map((parent: any) => parent.id), [parentId]);
 });
 
 test('get_prioritized_ideas returns a space-native exploration contract when no actionable leaf exists', async () => {

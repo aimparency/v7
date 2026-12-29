@@ -88,13 +88,19 @@ my-project/
     cache/            embeddings, search index, values; safe to delete (gitignored)
 ```
 
-The format is specified with JSON Schemas in [`protocol/`](protocol/README.md), so other tools can read and write it. Check a project with `pnpm validate:bowman <path>`. Each repository gets its own `.bowman`; Aimparency never merges projects on disk.
+The format is specified with JSON Schemas in [`protocol/`](protocol/README.md), so other tools can read and write it. Check a project with `pnpm validate:bowman <path>`.
 
 ## Git Workflow
 
 Ideas, phases and `meta.json` are plain files meant to be committed, ideally in the same commit as the code they describe. A commit that implements an idea names its id (the first 8 characters), so the idea shows the commits that realized it.
 
 One feature writes outside `.bowman`: injecting agent instructions updates `CLAUDE.md`, `.gemini/GEMINI.md` and `.cursorrules` at the repository root. Review and commit those like any other file.
+
+## Merging Idea Spaces
+
+To combine idea spaces, open the destination and choose **Merge idea space** next to **Spin-off** on the graph. The same action is available under **Space settings → Import** and through the MCP tool `merge_idea_space`. Preview the source, then confirm to copy its ideas, connections, and phase tree. The source stays available as a separate space.
+
+The merge accepts a source on the same server. On a server without accounts, you can also enter an absolute project path. Imported ideas and phases get new IDs, and a repeat merge detects previous copies. The destination keeps its settings and supplements its status definitions and portable repo links as needed.
 
 ## Starting From Existing Issues
 

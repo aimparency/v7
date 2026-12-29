@@ -21,7 +21,7 @@ const OFFSET_JITTER = 0.02 // radius sums, below the solver's minimum change, so
 export interface Snapshot {
   name: string
   nodes: LayoutNode[] // positions: where the stored offsets put each idea
-  links: (LayoutLink & { strength: number })[] // strength: the simulation's flow weight, for the metrics
+  links: (LayoutLink & { strength: number; attributionShare?: number })[] // strength: the simulation's flow weight, for the metrics
   semanticPairs: SemanticPair[]
   // What the graph view draws besides positions, for the rating session.
   labels: { text: string; state: string }[] // per node
@@ -50,10 +50,13 @@ export function loadSnapshot(name: string, projectPath: string, seed: number): S
   const flowLinks = raw.map(link => ({ sourceId: link.childId, targetId: link.parentId, flowValue: link.flowValue }))
   const strengths = normalizedFlowForceWeights(flowLinks)
   const radiusOf = (id: string) => nodeRadius(values.get(id) ?? 0, averageValue)
-  const links = raw.map(({ parentId, childId, relativePosition }, index) => ({
-    parentId, childId, relativePosition, editable: true, strength: strengths[index]!,
-    width: connectionArrowWidth({ source: { r: radiusOf(childId) }, attributionShare: attributionShares.get(`${parentId}->${childId}`) ?? 0 })
-  }))
+  const links = raw.map(({ parentId, childId, relativePosition }, index) => {
+    const attributionShare = attributionShares.get(`${parentId}->${childId}`) ?? 0
+    return {
+      parentId, childId, relativePosition, editable: true, strength: strengths[index]!, attributionShare,
+      width: connectionArrowWidth({ source: { r: radiusOf(childId) }, attributionShare })
+    }
+  })
   const unplaced: LayoutNode[] = ideas.map(idea => ({ id: idea.id, position: [0, 0], radius: radiusOf(idea.id), movable: true }))
 
   const meta = ProjectMetaSchema.partial().safeParse(JSON.parse(fs.readFileSync(path.join(bowman, 'meta.json'), 'utf8')))
@@ -63,7 +66,7 @@ export function loadSnapshot(name: string, projectPath: string, seed: number): S
     links,
     semanticPairs: semanticNeighbours(bowman, new Set(byId.keys())),
     labels: ideas.map(idea => ({ text: idea.text, state: idea.status.state })),
-    attributionShares: links.map(link => attributionShares.get(`${link.parentId}->${link.childId}`) ?? 0),
+    attributionShares: links.map(link => link.attributionShare),
     statuses: ((meta.success ? meta.data.statuses : undefined) ?? INITIAL_STATES).map(({ key, color }) => ({ key, color }))
   }
 }

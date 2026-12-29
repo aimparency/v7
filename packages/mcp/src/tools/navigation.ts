@@ -7,12 +7,11 @@ import { countIdeaReferences } from "../reconcile.js";
 import type { ToolDefinition } from "./types.js";
 import { formatIdea } from "./format.js";
 import { getRepoCommitMessages } from "./git.js";
-import { ideaContext } from "./ideas.js";
 
 export const navigationTools: ToolDefinition[] = [
   {
     name: "get_prioritized_ideas",
-    description: "Start and resume the infinite loop here. Operate through the space first: pick a high-value actionable idea, update ideas/connections/phases as understanding changes, verify real outcomes, record the result on the idea, then return and reprioritize toward the mission. Do not substitute planning Markdown for space state. Ranks phase-committed open ideas; if the phase contains only open containers, ranks connected uncommitted open leaves instead (an equal path — work reaches you through parents as well as phases). Includes topIdeaContext (what get_idea_context returns) for the top-ranked idea. Shows only the top limit (default 10): ideas below the cut are still open work. If no actionable leaf exists anywhere, returns an explicit exploration contract: step back, inspect hygiene and connection reflections, decompose a mission, or create a bounded hypothesis and experiment in space state.",
+    description: "Rank actionable ideas in a space and continue the loop there. Ranks phase-committed open leaves, or connected uncommitted open leaves when there are none. Shows up to limit ideas (default 10). Use get_idea_context for the full ancestry and context of a selected idea. If the frontier is empty, the result suggests ways to find or test new work.",
     inputSchema: {
       type: "object",
       properties: {
@@ -35,7 +34,7 @@ export const navigationTools: ToolDefinition[] = [
 
       const targetPhase = resolveWorkPhase(allPhases, args.phaseId as string | undefined);
       if (!targetPhase) {
-        return { content: [{ type: "text", text: "No active phase found. Use list_phases to find a phase and pass phaseId." }] };
+        return { content: [{ type: "text", text: "No active phase found. Use get_phase_tree to find a phase and pass phaseId." }] };
       }
 
       // Run the full-space economic model so value flows top-down from
@@ -99,11 +98,6 @@ export const navigationTools: ToolDefinition[] = [
         }))
         .sort((a, b) => b._priority - a._priority)
         .slice(0, (args.limit as number) || 10);
-
-      // The loop's next step is orienting on the top idea: save it the get_idea_context call.
-      const topIdeaContext = prioritized[0]
-        ? await ideaContext(trpcClient, args.space as string, prioritized[0].id, allIdeas).catch(() => undefined)
-        : undefined
 
       // One level down into contributing spaces, on this space's scale (linked-ranking.ts).
       const costUnit = projectMeta?.costUnit || "abstract units";
@@ -185,8 +179,7 @@ export const navigationTools: ToolDefinition[] = [
                 status: a.status?.state,
               })),
               ...linkedSection,
-              topIdeaContext,
-            }, null, 2),
+            }),
           },
         ],
       };

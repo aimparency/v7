@@ -27,7 +27,7 @@ const stdioAgents = (stdio: Stdio): Agent[] => {
     {
       id: 'codex', name: 'Codex',
       command: line(['codex', 'mcp', 'add', ...env.flatMap(pair => ['--env', pair]), 'aimparency', '--', ...launch]),
-      note: ''
+      note: 'Restart Codex after adding this server or updating its tools. Run codex mcp get aimparency from your project to check which entry it uses.'
     },
     {
       id: 'gemini', name: 'Gemini CLI',

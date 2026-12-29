@@ -27,12 +27,15 @@ export const COLUMNS: Column[] = [
   { label: 'angle med', hint: 'narrowest gap at an idea / even gap, median', better: 'higher', digits: 2, value: (r, v) => r[v].angleMedian },
   { label: 'angle p10', hint: 'the same, 10th percentile', better: 'higher', digits: 2, value: (r, v) => r[v].angleLow },
   { label: 'length', hint: 'mean connection length, radius sums', better: null, digits: 2, value: (r, v) => r[v].meanLength },
+  { label: 'weighted length', hint: 'connection length weighted by the share of the child’s value carried by the arrow, in radius sums', better: 'lower', digits: 2, value: (r, v) => r[v].weightedLength },
+  { label: 'area fill %', hint: 'total idea-circle area as a percentage of the occupied rectangle', better: 'higher', digits: 1, value: (r, v) => r[v].areaFill * 100 },
   { label: 'misfit', hint: 'mean |length − spacing|', better: 'lower', digits: 2, value: (r, v) => r[v].lengthMisfit },
   { label: 'moved', hint: 'mean displacement, idea diameters', better: 'lower', digits: 2, value: (r, v) => r[v].displacementMean },
   { label: 'moved max', hint: 'largest displacement, idea diameters', better: 'lower', digits: 1, value: (r, v) => r[v].displacementMax },
   { label: 'similar near', hint: 'share of the 5 most similar among the 5 nearest', better: 'higher', digits: 3, value: (r, v) => r[v].semanticNeighbourhood },
   { label: 'behind', hint: 'share of children behind their parent', better: 'lower', digits: 3, value: (r, v) => r[v].outwardViolations },
-  { label: 'iterations', hint: 'until rest (1200 = budget used up)', better: 'lower', digits: 0, value: r => r.iterations },
+  { label: 'iterations', hint: 'until rest (1200 = budget used up)', better: 'lower', digits: 0, value: r => r.iterations ?? NaN },
+  { label: 'solve ms', hint: 'total time to compute the layout', better: 'lower', digits: 0, value: (r, v) => v === 'full' ? r.milliseconds : NaN },
   { label: 'files', hint: 'idea files changed', better: 'lower', digits: 0, value: r => r.files }
 ]
 

@@ -7,11 +7,13 @@ import { useProjectLoadStore } from '../stores/project-load'
 import { trpc } from '../trpc'
 import { useToastStore } from '../stores/toast'
 import { DEFAULT_IDEA_COST, INITIAL_STATES, defaultIdeaCost, fetchSpaceAtHost } from 'shared'
+import type { ProjectMeta } from 'shared'
 import type { AgentType } from '../stores/watchdog'
 import { Check, X } from 'lucide-vue-next'
 import { hasAccounts } from '../utils/runtime-config'
 import { useViewerStore } from '../stores/viewer'
 import FormModalShell from './FormModalShell.vue'
+import MergeIdeaSpaceForm from './MergeIdeaSpaceForm.vue'
 import { formatRelativeTime } from '../utils/relative-time'
 
 const modalStore = useUIModalStore()
@@ -83,6 +85,15 @@ async function loadLinkedRepos() {
 // With accounts other people use this server: no directories of the machine,
 // no agents, so the sections about them are left out.
 const accounts = hasAccounts()
+const showMerge = ref(false)
+const mergeBusy = ref(false)
+async function updateSettingsAfterMerge(addedStatuses: NonNullable<ProjectMeta['statuses']>) {
+  // Keep the imported definitions when saving other edits in this form.
+  for (const status of addedStatuses) {
+    if (!statuses.value.some(existing => existing.key === status.key)) statuses.value.push(status)
+  }
+  await loadLinkedRepos().catch(error => useToastStore().error('Could not refresh linked spaces', error))
+}
 
 // Who may use this space. Its owner names the accounts that may also change it,
 // and who else reads it: everyone, every account, or the accounts named.
@@ -474,6 +485,7 @@ const importIssues = async () => {
 }
 
 const save = async () => {
+    if (mergeBusy.value) return
     if (!Number.isFinite(defaultCost.value) || defaultCost.value <= 0) {
         costSettingsError.value = 'Default cost must be greater than 0: everything costs something.'
         return
@@ -521,7 +533,7 @@ const save = async () => {
     title="Space settings"
     width="min(92vw, 40rem)"
     :close-on-overlay="false"
-    @request-close="modalStore.closeSettingsModal()"
+    @request-close="!mergeBusy && modalStore.closeSettingsModal()"
     @confirm="save"
   >
     <fieldset class="settings-section">
@@ -786,6 +798,11 @@ const save = async () => {
         </div>
         <p v-if="issueImportResult" class="hint-text">{{ issueImportResult }}</p>
       </div>
+      <div class="form-group">
+        <button v-if="!showMerge" type="button" class="action-btn" @click="showMerge = true">Merge idea space</button>
+        <MergeIdeaSpaceForm v-else v-model:busy="mergeBusy" :destination="projectStore.projectPath"
+          :local-projects="discoveredProjects" @merged="updateSettingsAfterMerge" />
+      </div>
     </fieldset>
 
     <fieldset class="settings-section">
@@ -927,10 +944,10 @@ const save = async () => {
     </fieldset>
 
     <template #footer>
-      <button @click="modalStore.closeSettingsModal" class="btn-secondary">
+      <button @click="modalStore.closeSettingsModal" :disabled="mergeBusy" class="btn-secondary">
         Cancel
       </button>
-      <button @click="save" class="btn-primary">
+      <button @click="save" :disabled="mergeBusy" class="btn-primary">
         Save
       </button>
     </template>

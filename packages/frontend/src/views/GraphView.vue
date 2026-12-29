@@ -16,6 +16,8 @@ import OfferCard from '../components/OfferCard.vue'
 import GraphSidePanel from '../components/GraphSidePanel.vue'
 import PhaseSearchModal from '../components/PhaseSearchModal.vue'
 import SpinOffApplyModal from '../components/SpinOffApplyModal.vue'
+import FormModalShell from '../components/FormModalShell.vue'
+import MergeIdeaSpaceForm from '../components/MergeIdeaSpaceForm.vue'
 import type { PhaseSearchSelection } from '../stores/ui/phase-search-types'
 import * as vec2 from '../utils/vec2'
 import { isIdeaNode, useGraphSimulation, type GraphLink } from '../composables/useGraphSimulation'
@@ -26,7 +28,7 @@ import { saveProjectThumbnail } from '../utils/db'
 import { connectionArrowWidth, narrowestHitLink } from '../webgl/utils/arrow-geometry'
 import type { LayoutSettings } from 'shared'
 import { DEFAULT_LAYOUT_SETTINGS, sameLayoutSettings, withLayoutDefaults, type LayoutChange, changedIdeas, changesOfIdeas } from '../utils/autolayout'
-import type { LayoutMessage, LayoutRequest, LayoutResult } from '../utils/autolayout.worker'
+import type { LayoutMessage, LayoutMethod, LayoutRequest, LayoutResult } from '../utils/autolayout.worker'
 import LayoutPreviewPanel from '../components/LayoutPreviewPanel.vue'
 import { hubSpreads } from '../utils/layout-metrics'
 import { trpc } from '../trpc'
@@ -46,6 +48,8 @@ const svgOverlayRef = ref<SVGSVGElement>()
 const width = ref(0)
 const height = ref(0)
 const showPhaseFilter = ref(false)
+const mergeSpaceOpen = ref(false)
+const mergeSpaceBusy = ref(false)
 
 // Composables
 const simulation = useGraphSimulation()
@@ -60,7 +64,7 @@ const dropSpaceId = computed(() => mapStore.connecting && mapStore.connectDrop.k
 
 // Use canvas for interaction (same API as SVG)
 const interaction = useGraphInteraction(canvasRef, width, height, simulation, spaceAt)
-const { onNodeDown, onNodeUp, onNodeClick: selectNode, onBackgroundClick, onMouseDown, onMouseMove, onMouseUp, isZooming } = interaction
+const { onNodeUp, onNodeClick: selectNode, onBackgroundClick, onMouseDown, onMouseMove, onMouseUp, isZooming } = interaction
 function onNodeClick(node: Parameters<typeof selectNode>[0], event?: MouseEvent) {
   if (projection.value && !mapStore.cursorMoved && !event?.shiftKey && !event?.ctrlKey && !event?.metaKey
       && branches.value.children.get(node.id)?.size) {
@@ -83,6 +87,11 @@ function resetBranches() {
   graphUIStore.branchOverrides = {}
   graphUIStore.clearGraphSelection()
   graphUIStore.deselectLink()
+}
+
+
+function onNodeDown(event: MouseEvent | TouchEvent, node: Parameters<typeof interaction.onNodeDown>[1]) {
+  if (!weightedPreview.value) interaction.onNodeDown(event, node)
 }
 
 // Hit test helper - find node at physical position
@@ -229,6 +238,7 @@ onMounted(() => {
 onUnmounted(() => {
     unmounted = true
     if (import.meta.env.DEV) delete (window as any).__aimparencyGraph
+    cancelLayoutPreview()
     simulation.cleanup()
     interaction.cleanupListeners()
     window.removeEventListener('keydown', onKeydown)
@@ -400,23 +410,20 @@ const recenterGraph = () => mapStore.centerOnGraph(nodes.value, 1000, {
   zoomOut: 1.2,
 })
 
-// Layout: a headless solver moves every idea from where the graph shows it
-// (each idea's own position, kept in this browser) and proposes the
-// connection offsets that result (stored on the parent, most relevant first).
-// It keeps running while the panel is open; a settings change continues from
-// its current state. Its positions are never shown or saved: the graph takes
-// over the top share of offsets (the fader), and while the panel is open the
-// simulation keeps the minimum distance between every two ideas and pulls
-// every idea toward its similar ideas, as the solver does.
-// Ideas stay where the simulation moves them; Apply saves the shown offsets.
+// Both solvers get the opening graph. Weighted placement shows its computed
+// coordinates once. Moving the slider updates offsets and lets the simulation
+// settle from the positions already on screen.
 type LayoutPreview = {
-  request: Omit<LayoutRequest, 'settings'> // where the ideas were when the panel opened
+  request: Omit<LayoutRequest, 'settings'>
+  openingPositions: Map<string, readonly [number, number]>
   saved: Required<LayoutSettings> // as last applied, from meta.json, defaults filled in
   changes: LayoutChange[]
   linkByKey: Map<string, GraphLink>
   stored: Map<GraphLink, GraphLink['relativePosition']>
 }
 const layoutPreview = shallowRef<LayoutPreview | null>(null)
+const layoutMethod = ref<LayoutMethod>('weighted')
+const weightedPreview = computed(() => layoutPreview.value !== null && layoutMethod.value === 'weighted')
 const layoutSettings = ref<Required<LayoutSettings>>({ ...DEFAULT_LAYOUT_SETTINGS })
 const layoutSolving = ref(false)
 // The most relevant changes do most of the relaxing; the long tail is not worth its diff.
@@ -431,7 +438,10 @@ const layoutShare = ref(LAYOUT_PREVIEW_SHARE)
 const layoutIdeaCount = computed(() => changedIdeas(layoutPreview.value?.changes ?? []).length)
 const layoutPreviewCount = computed({
   get: () => Math.round(layoutIdeaCount.value * layoutShare.value),
-  set: count => { layoutShare.value = count / Math.max(layoutIdeaCount.value, 1) }
+  set: count => {
+    if (weightedPreview.value && count !== layoutPreviewCount.value) simulation.setLayoutPositionPreview('settling')
+    layoutShare.value = count / Math.max(layoutIdeaCount.value, 1)
+  }
 })
 const linkKey = (parentId: string, childId: string) => `${parentId}>${childId}`
 let layoutWorker: Worker | null = null
@@ -439,11 +449,15 @@ let layoutWorker: Worker | null = null
 async function startLayoutPreview() {
   if (layoutPreview.value || layoutSolving.value) return
   layoutSolving.value = true
+  const space = projectStore.projectPath
   try {
-    const { links: semanticPairs } = await trpc.space.getSemanticNeighbours.query({ space: projectStore.projectPath })
+    const { links: semanticPairs } = await trpc.space.getSemanticNeighbours.query({ space })
+    if (unmounted || projectStore.projectPath !== space) {
+      layoutSolving.value = false
+      return
+    }
     const saved = withLayoutDefaults(dataStore.meta?.layout)
     layoutSettings.value = { ...saved }
-    layoutShare.value = LAYOUT_PREVIEW_SHARE
     const request: LayoutPreview['request'] = {
       nodes: nodes.value.map(node => ({ id: node.id, position: [node.pos[0], node.pos[1]], radius: node.r, movable: true })),
       links: links.value.map(link => ({
@@ -453,32 +467,73 @@ async function startLayoutPreview() {
         editable: isIdeaNode(link.source) && isIdeaNode(link.target),
         width: connectionArrowWidth(link)
       })),
+      attributionShares: links.value.map(link => link.attributionShare),
       semanticPairs
     }
     layoutPreview.value = {
       request,
+      openingPositions: new Map(request.nodes.map(node => [node.id, node.position])),
       saved,
       changes: [],
       linkByKey: new Map(links.value.map(link => [linkKey(link.target.id, link.source.id), link])),
       stored: new Map(links.value.map(link => [link, link.relativePosition]))
     }
-    setLayoutForces({ semanticPairs, semantic: saved.semantic, space: saved.space, separation: saved.separation })
-    layoutWorker = new Worker(new URL('../utils/autolayout.worker.ts', import.meta.url), { type: 'module' })
-    layoutWorker.onmessage = ({ data }: MessageEvent<LayoutResult>) => showLayoutResult(data)
-    layoutWorker.onerror = (event) => {
-      useToastStore().error('Layout failed', new Error(event.message))
-      cancelLayoutPreview()
-    }
-    layoutWorker.postMessage({ start: { ...request, settings: { ...layoutSettings.value } } } satisfies LayoutMessage)
+    layoutShare.value = layoutMethod.value === 'weighted' ? 1 : LAYOUT_PREVIEW_SHARE
+    runLayoutSolver()
   } catch (error) {
     useToastStore().error('Layout failed', error)
-    layoutSolving.value = false
+    cancelLayoutPreview()
   }
 }
 
-function showLayoutResult({ changes, done }: LayoutResult) {
+function runLayoutSolver() {
   const preview = layoutPreview.value
   if (!preview) return
+  const method = layoutMethod.value
+  const settings = { ...layoutSettings.value }
+  const { semanticPairs } = preview.request
+  setLayoutForces(method === 'current' ? { ...settings, semanticPairs } : null)
+  simulation.setLayoutPositionPreview(method === 'weighted' ? 'frozen' : 'normal')
+  layoutSolving.value = true
+  layoutWorker?.terminate()
+  try {
+    const worker = new Worker(new URL('../utils/autolayout.worker.ts', import.meta.url), { type: 'module' })
+    layoutWorker = worker
+    worker.onmessage = ({ data }: MessageEvent<LayoutResult>) => {
+      if (layoutWorker === worker) showLayoutResult(data)
+    }
+    worker.onerror = event => {
+      if (layoutWorker !== worker) return
+      useToastStore().error('Layout failed', new Error(event.message))
+      cancelLayoutPreview()
+    }
+    worker.postMessage({ start: { ...preview.request, settings }, method } satisfies LayoutMessage)
+  } catch (error) {
+    useToastStore().error('Layout failed', error)
+    cancelLayoutPreview()
+  }
+}
+
+function changeLayoutMethod(method: LayoutMethod) {
+  const preview = layoutPreview.value
+  if (!preview || method === layoutMethod.value) return
+  restoreLayoutOffsets(preview)
+  if (weightedPreview.value) simulation.setLayoutPositions(preview.openingPositions)
+  layoutMethod.value = method
+  layoutShare.value = method === 'weighted' ? 1 : LAYOUT_PREVIEW_SHARE
+  layoutPreview.value = { ...preview, changes: [] }
+  runLayoutSolver()
+}
+
+function showLayoutResult({ changes, done, positions }: LayoutResult) {
+  const preview = layoutPreview.value
+  if (!preview) return
+  if (positions) {
+    simulation.setLayoutPositions(positions)
+    layoutPreview.value = { ...preview, changes }
+    layoutSolving.value = false
+    return
+  }
   const shown = new Set(appliedLayoutChanges.value.map(change => linkKey(change.parentId, change.childId)))
   const rank = (change: LayoutChange) => change.relevance * (shown.has(linkKey(change.parentId, change.childId)) ? LAYOUT_HYSTERESIS : 1)
   layoutPreview.value = { ...preview, changes: [...changes].sort((left, right) => rank(right) - rank(left)) }
@@ -505,11 +560,11 @@ function resetLayoutPositions() {
   const preview = layoutPreview.value
   if (!preview || !layoutWorker) return
   layoutSolving.value = true
-  layoutWorker.postMessage({ start: { ...preview.request, settings: { ...layoutSettings.value } } } satisfies LayoutMessage)
+  layoutWorker.postMessage({ start: { ...preview.request, settings: { ...layoutSettings.value } }, method: 'current' } satisfies LayoutMessage)
 }
 
 watch(layoutSettings, settings => {
-  if (!layoutWorker || !layoutPreview.value) return
+  if (!layoutWorker || !layoutPreview.value || weightedPreview.value) return
   setLayoutForces({ semanticPairs: layoutPreview.value.request.semanticPairs, semantic: settings.semantic, space: settings.space, separation: settings.separation })
   layoutSolving.value = true
   layoutWorker.postMessage({ settings: { ...settings } } satisfies LayoutMessage)
@@ -517,13 +572,14 @@ watch(layoutSettings, settings => {
 
 const appliedLayoutChanges = computed(() => changesOfIdeas(layoutPreview.value?.changes ?? [], layoutPreviewCount.value))
 
-// Shows the current share: each link gets its proposed or its stored offset
-// (new arrays: the stored ones are shared with the data store and must stay
-// untouched); the simulation pulls the ideas there.
+function restoreLayoutOffsets(preview: LayoutPreview) {
+  for (const [link, relativePosition] of preview.stored) link.relativePosition = relativePosition
+}
+
 watch(appliedLayoutChanges, applied => {
   const preview = layoutPreview.value
   if (!preview) return
-  for (const [link, relativePosition] of preview.stored) link.relativePosition = relativePosition
+  restoreLayoutOffsets(preview)
   for (const change of applied) {
     const link = preview.linkByKey.get(linkKey(change.parentId, change.childId))
     if (link) link.relativePosition = [...change.relativePosition]
@@ -536,33 +592,36 @@ function closeLayoutPreview() {
   layoutSolving.value = false
   layoutPreview.value = null
   setLayoutForces(null)
+  simulation.setLayoutPositionPreview('normal')
 }
 
 // New graph data rebuilds the links, which drops the preview.
 watch(links, () => {
   if (!layoutPreview.value) return
-  closeLayoutPreview()
+  cancelLayoutPreview()
   useToastStore().info('The graph changed, so the layout preview was closed.')
 })
 
-// Links get their stored offsets back; ideas stay where the simulation moved them.
 function cancelLayoutPreview() {
   const preview = layoutPreview.value
-  if (!preview) return
+  if (preview) {
+    restoreLayoutOffsets(preview)
+    if (weightedPreview.value) simulation.setLayoutPositions(preview.openingPositions)
+  }
   closeLayoutPreview()
-  for (const [link, relativePosition] of preview.stored) link.relativePosition = relativePosition
 }
 
 // Ideas keep their position; the simulation's periodic save stores it in
 // this browser. The settings go to meta.json when they changed.
 async function applyLayoutPreview() {
   const preview = layoutPreview.value
-  if (!preview) return
+  if (!preview || (weightedPreview.value && layoutSolving.value)) return
+  const weighted = weightedPreview.value
   const applied = appliedLayoutChanges.value
   const settings = { ...layoutSettings.value }
   closeLayoutPreview()
   if (applied.length > 0) await dataStore.setConnectionPositions(projectStore.projectPath, applied)
-  if (!sameLayoutSettings(settings, preview.saved)) {
+  if (!weighted && !sameLayoutSettings(settings, preview.saved)) {
     dataStore.meta = await trpc.project.setLayoutSettings.mutate({ space: projectStore.projectPath, layout: settings })
   }
   const ideas = changedIdeas(applied).length
@@ -674,7 +733,7 @@ function toggleSpinOffPreview() {
           <OfferCard :offers="card.offers" />
         </foreignObject>
         <GraphFlowHandle
-          v-if="selectedLinkData && selectedLinkVisuals"
+          v-if="!weightedPreview && selectedLinkData && selectedLinkVisuals"
           :link="selectedLinkData"
           :source-pos="selectedLinkVisuals.sourcePos"
           :target-pos="selectedLinkVisuals.targetPos"
@@ -692,14 +751,28 @@ function toggleSpinOffPreview() {
     />
 
     <SpinOffApplyModal />
+    <FormModalShell
+      v-if="mergeSpaceOpen"
+      show
+      title="Merge idea space"
+      role="dialog"
+      aria-label="Merge idea space"
+      width="min(92vw, 36rem)"
+      :close-on-escape="!mergeSpaceBusy"
+      @request-close="!mergeSpaceBusy && (mergeSpaceOpen = false)"
+    >
+      <MergeIdeaSpaceForm v-model:busy="mergeSpaceBusy" :destination="projectStore.projectPath" />
+    </FormModalShell>
 
     <LayoutPreviewPanel
       v-if="layoutPreview"
       v-model:count="layoutPreviewCount"
       v-model:settings="layoutSettings"
+      :method="layoutMethod"
       :changes="layoutPreview.changes"
       :saved="layoutPreview.saved"
       :solving="layoutSolving"
+      @update:method="changeLayoutMethod"
       @apply="applyLayoutPreview"
       @cancel="cancelLayoutPreview"
       @reset-positions="resetLayoutPositions"
@@ -742,7 +815,7 @@ function toggleSpinOffPreview() {
           <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
         </svg>
       </button>
-      <button class="control-btn" @click="randomizeLayout" title="Randomize Layout">
+      <button class="control-btn" :disabled="weightedPreview" @click="randomizeLayout" title="Randomize Layout">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="16 3 21 3 21 8"></polyline>
           <line x1="4" y1="20" x2="21" y2="3"></line>
@@ -756,7 +829,7 @@ function toggleSpinOffPreview() {
         :class="{ active: layoutPreview }"
         :disabled="layoutSolving && !layoutPreview"
         @click="layoutPreview ? cancelLayoutPreview() : startLayoutPreview()"
-        :title="layoutPreview ? 'Cancel the layout preview' : 'Shorter connections, room between ideas, similar branches nearby; tune and preview live, saves on Apply'"
+        :title="layoutPreview ? 'Cancel the layout preview' : 'Preview a graph layout and choose how many ideas to update'"
       >
         Layout
       </button>
@@ -842,6 +915,14 @@ function toggleSpinOffPreview() {
             title="Exit spin-off preview"
         ><X /></button>
       </div>
+
+      <button
+        v-if="dataStore.access.writable && graphUIStore.graphColorMode !== 'spin-off'"
+        type="button"
+        class="control-btn merge-space-btn"
+        aria-haspopup="dialog"
+        @click="mergeSpaceOpen = true"
+      >Merge idea space</button>
 
       <div v-if="graphUIStore.phaseFilter" class="phase-badge">
         <span>{{ graphUIStore.phaseFilter.phaseName }}</span>
@@ -931,6 +1012,9 @@ function toggleSpinOffPreview() {
 
 .branch-controls {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  box-sizing: border-box;
   .control-btn { height: 34px; flex-wrap: nowrap; gap: 6px; white-space: nowrap; }
   .menu { left: 0; right: auto; }
 }
@@ -944,7 +1028,14 @@ function toggleSpinOffPreview() {
   gap: 10px;
   z-index: 100;
   align-items: center;
+  pointer-events: none;
 }
+
+.top-controls > * {
+  pointer-events: auto;
+}
+
+.merge-space-btn { white-space: nowrap; }
 
 .control-btn {
   background: rgba(255, 255, 255, 0.05);
@@ -956,9 +1047,6 @@ function toggleSpinOffPreview() {
   cursor: pointer;
   transition: all 0.2s;
   display: flex;
-  flex-wrap: wrap;
-  max-width: 100%;
-  box-sizing: border-box;
   align-items: center;
   justify-content: center;
 }

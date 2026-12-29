@@ -31,8 +31,8 @@ export interface RunResult {
   settings: LayoutSettings
   ideas: number
   connections: number
-  iterations: number
-  lastMove: number
+  iterations?: number
+  lastMove?: number
   milliseconds: number
   changes: number
   files: number // idea files changed
@@ -65,7 +65,7 @@ for (const [project, projectPath] of projects) {
       const result = layOut(snapshot, run, seed, before)
       results.push(result)
       fs.appendFileSync(resultsFile, JSON.stringify(result) + '\n')
-      console.log([project, run.name, `seed ${seed}`, `${result.iterations} iterations`, `${result.milliseconds} ms`,
+      console.log([project, run.name, `seed ${seed}`, result.iterations === undefined ? '' : `${result.iterations} iterations`, `${result.milliseconds} ms`,
         `crossings ${result.before.crossings} → ${result.full.crossings}`, `overlaps ${result.before.overlaps} → ${result.full.overlaps}`].join('  '))
     }
   }

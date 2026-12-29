@@ -9,6 +9,7 @@
     "dev": "tsx watch src/index.ts",
     "dev:sse": "tsx watch src/sse.ts",
     "expose": "tsx scripts/expose.ts",
+    "check:codex": "node scripts/check-codex.mjs",
     "test": "NODE_ENV=test tsx --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },

@@ -19,14 +19,20 @@ export async function readJsonOrNull(filePath: string): Promise<any | null> {
   }
 }
 
-export async function writeJsonAtomic(filePath: string, data: unknown): Promise<void> {
+export async function writeJsonAtomic(filePath: string, data: unknown, { createOnly = false } = {}): Promise<void> {
   const dir = path.dirname(filePath);
   const tempPath = path.join(
     dir,
     `.${path.basename(filePath)}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`
   );
-  await fs.writeJson(tempPath, data, { spaces: 2 });
-  await fs.move(tempPath, filePath, { overwrite: true });
+  try {
+    await fs.writeJson(tempPath, data, { spaces: 2 });
+    // A merge must never replace a file that appeared after its preview.
+    if (createOnly) await fs.link(tempPath, filePath);
+    else await fs.move(tempPath, filePath, { overwrite: true });
+  } finally {
+    if (createOnly) await fs.unlink(tempPath).catch(() => {});
+  }
 }
 
 const fileLocks = new Map<string, Promise<unknown>>();

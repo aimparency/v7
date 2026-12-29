@@ -2,15 +2,11 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 import type { LayoutSettings } from 'shared'
 import { DEFAULT_LAYOUT_SETTINGS, changedIdeas, changesOfIdeas, sameLayoutSettings, type LayoutChange } from '../utils/autolayout'
+import type { LayoutMethod } from '../utils/autolayout.worker'
 import SidePanel from './SidePanel.vue'
 
-// Live autolayout, two parts. Similarity moves ideas in the graph while the
-// panel is open, without any file change: left open, it simply runs. The
-// connection solver runs headless; the graph shows its offset changes for the
-// first `count` ideas (most relevant first; an idea's connections live in its
-// file, so this counts the files changed), and it re-solves whenever the
-// settings change. Nothing is saved until Apply; at 0 no idea file changes.
 const props = defineProps<{ changes: LayoutChange[]; saved: Required<LayoutSettings>; solving: boolean }>()
+const method = defineModel<LayoutMethod>('method', { required: true })
 const count = defineModel<number>('count', { required: true })
 const settings = defineModel<Required<LayoutSettings>>('settings', { required: true })
 const emit = defineEmits<{ apply: []; cancel: []; resetPositions: [] }>()
@@ -78,46 +74,60 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown, true))
   <SidePanel>
     <div id="layout-preview">
       <h3>Layout</h3>
-      <section v-for="section in SECTIONS" :key="section.name" class="settings">
-        <h4>{{ section.name }} <span v-if="section.groups === GROUPS && solving" class="hint">solving…</span></h4>
-        <fieldset v-for="group in section.groups" :key="group.name">
-          <legend>{{ group.name }}</legend>
-          <label v-for="slider in group.sliders" :key="slider.key" :title="slider.hint">
-            <span class="name">
-              <span>{{ slider.label }}</span>
-              <span class="value">{{ shownValue(slider) }}</span>
-            </span>
-            <input
-              type="range"
-              :name="slider.key"
-              :min="slider.scale === 'linear' ? slider.min : 0"
-              :max="slider.scale === 'linear' ? slider.max : 1"
-              :step="slider.scale === 'linear' ? (slider.max - slider.min) / 100 : 0.01"
-              :value="toSlider(slider)"
-              @input="setSetting(slider, Number(($event.target as HTMLInputElement).value))"
-            />
-          </label>
-          <button
-            v-if="group.name === 'Keep original shape'"
-            class="btn-secondary"
-            title="Solve again from where the ideas were when the panel opened, with these settings"
-            @click="emit('resetPositions')"
-          >Reset positions</button>
-        </fieldset>
-      </section>
-      <span v-if="unsaved" class="hint">Differs from the saved settings; Apply saves them to meta.json.</span>
-      <div v-if="unsaved || !isDefault" class="pair">
-        <button v-if="unsaved" class="btn-secondary" @click="settings = { ...saved }">Reset</button>
-        <button v-if="!isDefault" class="btn-secondary" @click="settings = { ...DEFAULT_LAYOUT_SETTINGS }">Defaults</button>
-      </div>
+      <label class="method">
+        <span>Method</span>
+        <select v-model="method">
+          <option value="weighted">Weighted placement</option>
+          <option value="current">Current solver</option>
+        </select>
+      </label>
+      <span v-if="method === 'weighted' && solving" class="hint" role="status">Solving…</span>
+      <template v-if="method === 'current'">
+        <section v-for="section in SECTIONS" :key="section.name" class="settings">
+          <h4>{{ section.name }} <span v-if="section.groups === GROUPS && solving" class="hint">solving…</span></h4>
+          <fieldset v-for="group in section.groups" :key="group.name">
+            <legend>{{ group.name }}</legend>
+            <label v-for="slider in group.sliders" :key="slider.key" :title="slider.hint">
+              <span class="name">
+                <span>{{ slider.label }}</span>
+                <span class="value">{{ shownValue(slider) }}</span>
+              </span>
+              <input
+                type="range"
+                :name="slider.key"
+                :min="slider.scale === 'linear' ? slider.min : 0"
+                :max="slider.scale === 'linear' ? slider.max : 1"
+                :step="slider.scale === 'linear' ? (slider.max - slider.min) / 100 : 0.01"
+                :value="toSlider(slider)"
+                @input="setSetting(slider, Number(($event.target as HTMLInputElement).value))"
+              />
+            </label>
+            <button
+              v-if="group.name === 'Keep original shape'"
+              class="btn-secondary"
+              title="Solve again from where the ideas were when the panel opened, with these settings"
+              @click="emit('resetPositions')"
+            >Reset positions</button>
+          </fieldset>
+        </section>
+        <span v-if="unsaved" class="hint">Differs from the saved settings; Apply saves them to meta.json.</span>
+        <div v-if="unsaved || !isDefault" class="pair">
+          <button v-if="unsaved" class="btn-secondary" @click="settings = { ...saved }">Reset</button>
+          <button v-if="!isDefault" class="btn-secondary" @click="settings = { ...DEFAULT_LAYOUT_SETTINGS }">Defaults</button>
+        </div>
+      </template>
 
-      <label class="fader" :class="{ disabled: noChanges }">
+      <label
+        class="fader"
+        :class="{ disabled: noChanges }"
+        :title="method === 'weighted' ? 'Ideas with the largest estimated readability gain come first' : undefined"
+      >
         <span>Ideas changed: {{ shown }} of {{ ideas }} ({{ connections }} connections)</span>
         <input v-model.number="count" type="range" min="0" :max="ideas" step="1" :disabled="noChanges" />
       </label>
       <div class="row">
         <button class="btn-secondary" @click="emit('cancel')">Cancel</button>
-        <button class="btn-primary" @click="emit('apply')">Apply</button>
+        <button class="btn-primary" :disabled="method === 'weighted' && solving" @click="emit('apply')">Apply</button>
       </div>
     </div>
   </SidePanel>
@@ -140,6 +150,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown, true))
 
   & .hint {
     opacity: 0.6;
+  }
+
+  & .method {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
   }
 
   & .settings {

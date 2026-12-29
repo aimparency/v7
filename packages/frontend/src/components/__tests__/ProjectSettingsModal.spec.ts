@@ -6,6 +6,7 @@ import { useDataStore } from '../../stores/data'
 import { useProjectStore } from '../../stores/project-store'
 import { useUIModalStore } from '../../stores/ui/modal-store'
 
+const mergeSpaceMock = vi.hoisted(() => vi.fn())
 const { listMock, registerMock, unregisterMock, discoverMock, policy } = vi.hoisted(() => ({
   listMock: vi.fn(),
   registerMock: vi.fn().mockResolvedValue({}),
@@ -28,6 +29,7 @@ vi.mock('../../trpc', () => ({
       getMeta: { query: vi.fn().mockResolvedValue(null) },
       discoverLocalProjects: { query: discoverMock }
     },
+    space: { mergeIdeaSpace: { mutate: mergeSpaceMock } },
     watchdog: {
       getRuntimeState: { query: vi.fn().mockResolvedValue({ updatedAt: 0, agents: {} }) },
       getAutonomyPolicy: { query: vi.fn().mockResolvedValue(policy) },
@@ -230,5 +232,42 @@ describe('ProjectSettingsModal linked repos', () => {
     await flushPromises()
 
     expect(unregisterMock).toHaveBeenCalledWith({ space: SELF_BOWMAN, repoId: 'r-sib' })
+  })
+
+  it('previews the source, clears a stale preview, then confirms and retains imported statuses on Save', async () => {
+    listMock.mockResolvedValue([])
+    discoverMock.mockResolvedValue({ projects: [SELF, SIBLING], rootsScanned: ['/test'] })
+    const status = { key: 'queued', color: '#123456' }
+    const summary = { source: 'Sibling', destination: 'P', ideas: 2, archived: 1, phases: 3, statuses: [status] }
+    mergeSpaceMock.mockResolvedValueOnce({ ...summary, state: 'preview', confirmationToken: 'stale' })
+      .mockResolvedValueOnce({ ...summary, state: 'preview', confirmationToken: 'fresh' })
+      .mockResolvedValueOnce({ ...summary, state: 'merged' })
+    const { wrapper, dataStore } = mountModal()
+    await flushPromises()
+    const button = (label: string) => wrapper.findAll('button').find(candidate => candidate.text() === label)
+    await button('Merge idea space')!.trigger('click')
+    const source = wrapper.get('input[list]')
+    await source.setValue('/test/other')
+    await button('Preview merge')!.trigger('click')
+    await flushPromises()
+    expect(button('Confirm merge')).toBeDefined()
+
+    await source.setValue(SIBLING.path)
+    expect(button('Confirm merge')).toBeUndefined()
+    await source.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(dataStore.updateProjectMeta).not.toHaveBeenCalled()
+    expect(wrapper.text()).toMatch(/Copy 2 active ideas, 1 archived idea,\s+and 3 phases/)
+    await button('Confirm merge')!.trigger('click')
+    await flushPromises()
+    expect(mergeSpaceMock).toHaveBeenLastCalledWith({
+      space: SELF_BOWMAN, sourceSpace: SIBLING.path, confirmationToken: 'fresh'
+    })
+    expect(wrapper.text()).toContain('Merged Sibling into P.')
+    await wrapper.get('.btn-primary').trigger('click')
+    await flushPromises()
+    expect(dataStore.updateProjectMeta).toHaveBeenCalledWith(SELF_BOWMAN, expect.objectContaining({
+      statuses: [expect.objectContaining(status)]
+    }))
   })
 })

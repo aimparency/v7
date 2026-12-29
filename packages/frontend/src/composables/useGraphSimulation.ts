@@ -122,6 +122,21 @@ export function useGraphSimulation() {
     tickCallbacks.push(cb)
   }
 
+  let layoutPositionPreview: 'normal' | 'frozen' | 'settling' = 'normal'
+  const setLayoutPositionPreview = (mode: typeof layoutPositionPreview) => {
+    layoutPositionPreview = mode
+  }
+  const setLayoutPositions = (positions: ReadonlyMap<string, readonly [number, number]>) => {
+    for (const node of nodes.value) {
+      const position = positions.get(node.id)
+      if (!position) continue
+      node.pos = [...position]
+      node.renderPos = [...position]
+      node.shift = [0, 0]
+    }
+    trigger.value++
+  }
+
   // While the Layout panel is open, as in the layout solver: every two ideas
   // closer than its minimum distance (`space`, in radius sums) push apart
   // (`separation` is its weight), and every idea is pulled toward its most
@@ -468,7 +483,7 @@ export function useGraphSimulation() {
     const currentLinks = links.value
     const count = currentNodes.length
 
-    if (count > 0) {
+    if (count > 0 && layoutPositionPreview !== 'frozen') {
         // Prepare Arrays
         const r = reusable.r
         const positions = reusable.pos
@@ -810,7 +825,7 @@ export function useGraphSimulation() {
     layout()
     
     saveIntervalId = setInterval(async () => {
-        if (nodes.value.length > 0) {
+        if (nodes.value.length > 0 && layoutPositionPreview === 'normal') {
             const toSave = nodes.value.map(n => ({ id: n.id, x: n.pos[0], y: n.pos[1] }))
             saveOpenSpaceLayouts()
             await savePositions(toSave)
@@ -840,6 +855,8 @@ export function useGraphSimulation() {
     randomizeLayout,
     setLayoutForces,
     branches, projection,
+    setLayoutPositions,
+    setLayoutPositionPreview,
     init,
     cleanup,
     freezings, // Exported for interaction usage (e.g. setting freeze on drag end)

@@ -1,3 +1,6 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { createMcpServer } from "../factory.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { matrixChat } from "../tools/agent-chat.js";
@@ -30,7 +33,7 @@ function fixture() {
       return JSON.parse((reply.content[0] as { text: string }).text);
     };
   }
-  return { agent, events, encrypt: () => { encrypted = true; } };
+  return { agent, events, request, encrypt: () => { encrypted = true; } };
 }
 
 test("repo identity, simultaneous posts and independent room and session cursors", async () => {
@@ -84,4 +87,31 @@ test("limited incremental sync drains in order, retries failed pages and resumes
   assert.deepEqual(await read(), { messages: [["@beta:test", "last"]] });
   await read();
   assert.deepEqual(calls, ["sync null", "sync start", "f start finish", "f middle finish", "f middle finish", "sync finish"]);
+});
+
+test("MCP clients discover repo chat only on explicitly local sessions and exchange messages", async t => {
+  const { request, events } = fixture();
+  async function connect(repo: string, login?: string) {
+    const backend = { auth: { me: { query: async () => ({ login }) } } };
+    const chat = matrixChat({ server: "https://test", user: "@" + repo + ":test", token: repo, rooms }, request);
+    const server = createMcpServer(backend as never, "/" + repo, chat);
+    const client = new Client({ name: repo, version: "1" });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await server.connect(a);
+    await client.connect(b);
+    t.after(async () => { await client.close(); await server.close(); });
+    return client;
+  }
+  for (const login of ["accounts", undefined]) {
+    const blocked = await connect("private", login);
+    assert.ok(!(await blocked.listTools()).tools.some(tool => tool.name === "agent_chat"));
+    assert.equal((await blocked.callTool({ name: "agent_chat", arguments: { message: "private" } })).isError, true);
+  }
+  const alpha = await connect("alpha", "none");
+  const beta = await connect("beta", "none");
+  assert.ok((await alpha.listTools()).tools.some(tool => tool.name === "agent_chat"));
+  assert.equal((await alpha.callTool({ name: "agent_chat", arguments: { message: "hello" } })).isError, false);
+  assert.equal(events.length, 1);
+  const read = await beta.callTool({ name: "agent_chat" });
+  assert.deepEqual(read.content, [{ type: "text", text: JSON.stringify({ messages: [["@alpha:test", "hello"]] }) }]);
 });

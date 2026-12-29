@@ -46,11 +46,45 @@ This architecture allows:
 
 1. Aimparency backend running locally
 2. Node.js 20+ installed
-3. Built MCP package: `pnpm --filter mcp build`
+3. Workspace dependencies installed with `pnpm install`
 
 By default the MCP server connects to the local backend on `ws://localhost:3001`. If you run Aimparency on different ports, set the relevant environment variables before launching the MCP server.
 
 ## Installation
+
+### For Codex with a local Aimparency checkout
+
+In Aimparency's **Connect an agent** dialog, select **Codex** and run the
+command it shows. For the default backend address the command is:
+
+```bash
+codex mcp add aimparency -- /absolute/path/to/aimparency/v7/packages/mcp/node_modules/.bin/tsx /absolute/path/to/aimparency/v7/packages/mcp/src/index.ts
+```
+
+If Aimparency is already configured, update its `command` and `args` in
+`~/.codex/config.toml` to preserve your per-tool approvals. Remove `cwd` if it
+pins every session to the Aimparency checkout. From the project where you'll
+use the tools, run `codex mcp get aimparency --json` to check the effective
+entry there. A trusted project's `.codex/config.toml` can override the global
+entry. Use `BACKEND_WS_URL` in the MCP entry's `env` if the dialog shows one
+for your backend.
+
+Plain `pnpm dev` runs the backend that these tools call. Codex starts the
+stdio MCP process itself. Restart Codex after changing its configuration or
+after pulling changes to the MCP tool schemas, then resume your thread.
+
+After changing the MCP configuration or tool schemas, verify the configured
+launch and two read-only calls against an existing space. Run this from the
+Aimparency checkout:
+
+```bash
+pnpm --filter mcp check:codex /absolute/path/to/your/project
+```
+
+If the check reports a schema without `space`, look for an old
+`packages/mcp/build/index.js` entry in the project or global Codex config. If
+the check passes while an open thread still asks for `graph`, restart that
+Codex client to load the updated tools.
 
 ### For Claude Code
 
