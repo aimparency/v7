@@ -71,6 +71,9 @@ const modalStore = reactive({
   openIdeaSearch: vi.fn()
 })
 
+// The tests supply terminal stubs. Skip xterm's import-time canvas probe in jsdom.
+vi.mock('../WatchdogTerminal.vue', () => ({ default: { name: 'WatchdogTerminal' } }))
+
 vi.mock('../../stores/watchdog', () => ({
   useWatchdogStore: () => watchdogStore
 }))

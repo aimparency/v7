@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useUIStore, type IdeaPath } from './stores/ui'
 import { useUIModalStore } from './stores/ui/modal-store'
 import { useGraphUIStore } from './stores/ui/graph-store'
@@ -32,7 +32,6 @@ import ColumnsView from './views/ColumnsView.vue'
 import GraphViewWrapper from './views/GraphViewWrapper.vue'
 import ProjectSelectionView from './views/ProjectSelectionView.vue'
 import VoiceView from './views/VoiceView.vue'
-import WatchdogPanel from './components/WatchdogPanel.vue'
 import LoopPanel from './components/LoopPanel.vue'
 import LoopActionsOverlay from './components/LoopActionsOverlay.vue'
 import ConsistencyModal from './components/ConsistencyModal.vue'
@@ -113,6 +112,8 @@ const handlePhaseSearchSelect = (payload: PhaseSearchSelection) => {
 // Local UI state
 const watchdogHeight = ref(parseInt(localStorage.getItem('aimparency-watchdog-height') || '300'))
 const loopHeight = ref(parseInt(localStorage.getItem('aimparency-loop-height') || '300'))
+// Defer xterm and its styles until the terminal panel is first opened.
+const WatchdogPanel = defineAsyncComponent(() => import('./components/WatchdogPanel.vue'))
 const watchdogRef = ref<InstanceType<typeof WatchdogPanel>>()
 const loopRef = ref<InstanceType<typeof LoopPanel>>()
 const showConsistencyModal = ref(false)
@@ -172,13 +173,11 @@ const projectSelectionReturnPath = ref('')
 // Watchdog and loop share the bottom area: opening one closes the other.
 watch(() => projectStore.showWatchdog, (val) => {
   localStorage.setItem('aimparency-show-watchdog', String(val))
-  if (val) {
-    projectStore.showLoop = false
-    nextTick(() => {
-      watchdogRef.value?.focusWorker()
-    })
-  }
+  if (val) projectStore.showLoop = false
 })
+
+// The first open can take longer than a tick while the panel downloads.
+watch(watchdogRef, panel => panel?.focusWorker(), { flush: 'post' })
 
 watch(() => projectStore.showLoop, (val) => {
   localStorage.setItem('aimparency-show-loop', String(val))

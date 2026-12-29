@@ -1,0 +1,24 @@
+{
+  "id": "61cf1e6e-3dff-4b82-86b7-5d0519d28f8e",
+  "text": "Load the Watchdog terminal code only when the panel opens",
+  "description": "OBSERVED boot imports xterm even when neither terminal is visible. jsdom traced two canvas calls to xterm during module import. Defer the whole panel so socket setup and terminal mounting remain together. Verify bundle sizes, focus and a real browser open/close.",
+  "archived": false,
+  "color": "#2f6962",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "bd292a4b-146a-43fe-afc9-2c66be52c199"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "implemented",
+    "comment": "Isolated builds from HEAD plus panel edits reduced App JS from 1,194,862 to 882,307 bytes, gzip 359.42 to 280.19 kB. Chromium on copied space: zero Watchdog JS requests until open, one total after two opens with two xterm instances each. Worker focus unit test, all 538 isolated frontend tests, production build, vue-tsc and three Chromium startup recovery tests passed. No connected worker used.",
+    "date": 1798515234963
+  },
+  "intrinsicValue": 0,
+  "cost": 2,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

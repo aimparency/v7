@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { nextTick } from 'vue'
 import App from '../App.vue'
@@ -39,9 +39,39 @@ vi.mock('../utils/runtime-config', async (importOriginal) => {
   }
 })
 
+const { loadPanel, focusWorker } = vi.hoisted(() => ({ loadPanel: vi.fn(), focusWorker: vi.fn() }))
+vi.mock('../components/WatchdogPanel.vue', () => {
+  loadPanel()
+  return { __esModule: true, default: { name: 'WatchdogPanel', template: '<div />', methods: { focusWorker } } }
+})
+
 describe('App', () => {
   beforeEach(() => {
     mockRuntimeConfig.voiceEnabled = false
+  })
+
+  it('loads the watchdog panel on demand and focuses the worker after it mounts', async () => {
+    const wrapper = mount(App, {
+      global: {
+        plugins: [createTestingPinia({ createSpy: vi.fn })],
+        stubs: { ProjectSelectionView: true, ColumnsView: true, GraphViewWrapper: true }
+      }
+    })
+    try {
+      const project = useProjectStore()
+      project.projectPath = '/workspaces/terminal'
+      await flushPromises()
+      expect(loadPanel).not.toHaveBeenCalled()
+      project.showWatchdog = true
+      await nextTick()
+      await vi.waitFor(() => expect(focusWorker).toHaveBeenCalledTimes(1))
+      expect(loadPanel).toHaveBeenCalledTimes(1)
+      project.showWatchdog = false
+      await nextTick()
+    } finally {
+      wrapper.unmount()
+      localStorage.removeItem('aimparency-show-watchdog')
+    }
   })
 
   it('hides voice controls by default', async () => {
