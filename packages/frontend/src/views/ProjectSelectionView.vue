@@ -7,6 +7,7 @@ import { formatRelativeTime } from '../utils/relative-time'
 import { keepInMiddle } from '../utils/keep-in-middle'
 import { gitRepositoryLocation } from 'shared'
 import { Pencil, RotateCcw, Search, Trash2, X } from 'lucide-vue-next'
+import HookControl from '../components/HookControl.vue'
 import LoginControl from '../components/LoginControl.vue'
 import DeployKeyModal from '../components/DeployKeyModal.vue'
 import MovedSpaceFinder from '../components/MovedSpaceFinder.vue'
@@ -30,6 +31,7 @@ type DiscoveredProject = {
 }
 
 const props = defineProps<{
+  agentsAllowed?: boolean
   modelValue: string
   projectHistory: ProjectHistoryEntry[]
   discoveredProjects: DiscoveredProject[]
@@ -191,7 +193,7 @@ type Entry = {
   detail: string
   /** What the box filters by and a perfect match is, lower case. */
   searchable: string[]
-  thumbnail: string
+  address: string
   color?: string | null
   failed?: boolean
   /** A recent entry: d d (or ×) forgets it. */
@@ -218,7 +220,7 @@ const spaceEntry = (space: Space): Entry => ({
   detail: `${space.owner ?? 'server'} · /spaces/${space.slug}${space.missing ? ' · folder moved' : ''}`,
   failed: space.missing,
   searchable: [space.name.toLowerCase(), space.slug],
-  thumbnail: space.slug,
+  address: space.slug,
   color: space.color,
   remove: space.right === 'owner' ? () => deleteSpace(space.slug) : undefined,
   open: () => emit('open-space', space.slug)
@@ -236,7 +238,7 @@ const recentEntries = computed<Entry[]>(() => props.projectHistory.flatMap(proje
     title: project.path,
     detail: opened,
     searchable: pathSearchable(project.path),
-    thumbnail: project.path,
+    address: project.path,
     failed: project.failedToLoad || missingPaths.value.has(project.path),
     recent: true,
     find: project.failedToLoad || missingPaths.value.has(project.path)
@@ -255,7 +257,7 @@ const nearbyEntries = computed<Entry[]>(() => {
     sub: project.bowmanPath,
     detail: `from ${project.sourceRoot}`,
     searchable: pathSearchable(project.path),
-    thumbnail: project.path,
+    address: project.path,
     edit: project.path,
     open: () => emit('open-discovered-project', project.path)
   }))
@@ -267,7 +269,7 @@ const deletedEntries = computed<Entry[]>(() => deletedSpaces.value.map(space => 
   title: space.name,
   detail: `restore · deleted for good in ${Math.max(0, Math.ceil((Date.parse(space.purgeAt) - Date.now()) / DAY))} days`,
   searchable: [space.name.toLowerCase(), space.slug],
-  thumbnail: space.slug,
+  address: space.slug,
   color: space.color,
   open: () => restoreSpace(space.slug)
 })))
@@ -394,7 +396,12 @@ const onListKeydown = (event: KeyboardEvent) => {
   const confirmingRemoval = pendingRemoval.value
   pendingRemoval.value = ''
   const entry = entries.value[selectedIndex.value]
-  if (key === 'd') {
+  if (key === 'ArrowRight') {
+    const row = (event.target as HTMLElement).closest('.history-item')
+    const hook = row?.querySelector<HTMLButtonElement>('.hook-control button')
+    if (!hook) return
+    hook.focus()
+  } else if (key === 'd') {
     if (!entry?.recent) return
     if (confirmingRemoval !== entry.key) pendingRemoval.value = entry.key
     else {
@@ -416,7 +423,7 @@ const onListKeydown = (event: KeyboardEvent) => {
 // Screenshots of each space's graph, taken by the graph view (utils/db).
 const thumbnails = ref(new Map<string, string>())
 const revokeThumbnails = () => thumbnails.value.forEach(url => URL.revokeObjectURL(url))
-watch(() => [...spaceEntries.value, ...recentEntries.value, ...nearbyEntries.value, ...deletedEntries.value].map(entry => entry.thumbnail), async (keys) => {
+watch(() => [...spaceEntries.value, ...recentEntries.value, ...nearbyEntries.value, ...deletedEntries.value].map(entry => entry.address), async (keys) => {
   const blobs = await loadProjectThumbnails(keys).catch(() => new Map<string, Blob>())
   revokeThumbnails()
   thumbnails.value = new Map([...blobs].map(([key, blob]) => [key, URL.createObjectURL(blob)]))
@@ -488,7 +495,7 @@ onUnmounted(revokeThumbnails)
               @click="entry.open()"
               @focus="selectedIndex = indexOf(entry)"
             >
-              <img v-if="thumbnails.get(entry.thumbnail)" class="thumbnail" :src="thumbnails.get(entry.thumbnail)" alt="" />
+              <img v-if="thumbnails.get(entry.address)" class="thumbnail" :src="thumbnails.get(entry.address)" alt="" />
               <span v-else class="thumbnail" :style="{ background: entry.color ?? undefined }"></span>
               <span class="history-item-content">
                 <span class="history-primary">
@@ -498,6 +505,7 @@ onUnmounted(revokeThumbnails)
                 <span class="history-time">{{ entry.detail }}</span>
               </span>
             </button>
+            <HookControl v-if="agentsAllowed && section.id !== 'deleted' && !entry.failed" :space="entry.address" />
             <button
               v-if="section.id === 'deleted'"
               type="button"
@@ -827,6 +835,13 @@ onUnmounted(revokeThumbnails)
 /* Narrow screens: name over address, a smaller screenshot. */
 @media (max-width: 600px) {
   .project-selection { padding: 1rem; }
+  .history-primary { max-width: 100%; }
+  .history-item:has(.hook-control) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    .history-open-button { grid-column: 1 / -1; }
+    .hook-control { margin: 0 0.5rem 0.5rem; justify-self: start; }
+  }
 
   .history-item .thumbnail {
     width: 3rem;

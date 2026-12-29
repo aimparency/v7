@@ -18,11 +18,19 @@ test('graph depth, branch expansion, collapse and reset', async ({ page }) => {
     if (!await page.locator('.graph-view').isVisible()) await page.keyboard.press('g')
     const depth = page.getByLabel('Graph depth')
     await expect(depth).toBeInViewport()
-    await expect(depth).toHaveValue('0')
-    await expect(page.locator('.top-controls > :first-child label')).toHaveText('Depth')
-    const count = page.locator('.branch-controls span')
-    await depth.selectOption('1')
-    await expect(count).toHaveText('2 / 4')
+    await expect(depth).toHaveText('Depth · Full graph')
+    const choose = async (label: string) => {
+      await depth.click()
+      await page.locator('.branch-controls .menu-item').filter({ hasText: label }).click()
+    }
+    const checkCount = async (count: string) => {
+      await depth.click()
+      await expect(page.locator('.branch-controls .menu-label')).toHaveText(count + ' visible')
+      await page.keyboard.press('Escape')
+      await expect(depth).toHaveAttribute('aria-expanded', 'false')
+    }
+    await choose('1 step')
+    await checkCount('2 / 4')
     const position = (i: number) => page.evaluate(i =>
       (window as any).__aimparencyGraph.getNodeClientPosition('Node ' + i), i)
     await expect.poll(() => position(2)).toBeNull()
@@ -59,7 +67,7 @@ test('graph depth, branch expansion, collapse and reset', async ({ page }) => {
       })
     })
     await page.mouse.click(x, y)
-    await expect(count).toHaveText('3 / 4')
+    await checkCount('3 / 4')
     await expect.poll(() => position(2)).not.toBeNull()
     const sample = await page.evaluate(() => (window as any).branchSample)
     test.info().annotations.push({ type: 'expansion', description: JSON.stringify(sample) })
@@ -74,11 +82,13 @@ test('graph depth, branch expansion, collapse and reset', async ({ page }) => {
       }), { timeout: 1500 }).toEqual({ overlap: 0, clipped: false })
       await expect(page.getByLabel('Graph depth')).toBeInViewport()
     }
-    await page.locator('.branch-controls').getByText('Collapse').click()
-    await expect(count).toHaveText('2 / 4')
-    await depth.selectOption('2')
-    await expect(count).toHaveText('3 / 4')
-    await depth.selectOption('0')
+    await choose('Collapse')
+    await checkCount('2 / 4')
+    await choose('Reset')
+    await checkCount('2 / 4')
+    await choose('2 steps')
+    await checkCount('3 / 4')
+    await choose('Full graph')
     await expect.poll(() => position(3)).not.toBeNull()
   } finally {
     await page.close()

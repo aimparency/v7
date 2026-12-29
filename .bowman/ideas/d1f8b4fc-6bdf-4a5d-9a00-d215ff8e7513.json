@@ -1,0 +1,25 @@
+{
+  "id": "d1f8b4fc-6bdf-4a5d-9a00-d215ff8e7513",
+  "text": "Compact graph depth and per-project hook menus on the routed spaces list",
+  "description": "Show depth in one toolbar button. Expose active hook loops with a green indicator on /spaces and allow changing them from each row. Keep existing project links and browser history working.",
+  "archived": false,
+  "color": "#2e662d",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "7f122bed-ff75-43fc-ba0b-1b74c8141270",
+    "d0851a84-5300-4c25-a59e-7831c8f6b642"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "implemented",
+    "comment": "Depth uses a single toolbar button. /spaces supports Back and Forward, per-project menus and green active loop labels. Chromium verified depth, collapse and reset across three widths and history navigation. 543 frontend tests passed, then 36 focused tests including the new list case. Type check and production build passed. Hook writes were mocked.",
+    "date": 1798532657994
+  },
+  "intrinsicValue": 0,
+  "cost": 2,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

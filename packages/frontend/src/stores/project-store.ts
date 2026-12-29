@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { isSpaceSlug, type Hint } from 'shared'
+import type { Hint } from 'shared'
 import {
   normalizeProjectPath,
   relocateProjectInHistory,
@@ -10,42 +10,14 @@ import {
   type SpaceIdentity
 } from './ui/project-helpers'
 import { hasAccounts } from '../utils/runtime-config'
-
-// ?repo=<git url>: a shareable link to someone else's project. It wins over
-// ?project= (the local clone) so a reload fetches the latest commit.
-export function getRepoUrlParam(): string {
-  return new URLSearchParams(window.location.search).get('repo') ?? ''
-}
-
-export function setRepoUrlParam(repoUrl: string) {
-  const url = new URL(window.location.href)
-  if (repoUrl) url.searchParams.set('repo', repoUrl)
-  else url.searchParams.delete('repo')
-  window.history.replaceState({}, '', url)
-}
-
-// /spaces/<slug>: a space of this server.
-function spaceSlugFromLocation(): string {
-  const slug = /^\/spaces\/([^/]+)\/?$/.exec(window.location.pathname)?.[1] ?? ''
-  return isSpaceSlug(slug) ? slug : ''
-}
-
-function getInitialProjectPath(): string {
-  const slug = spaceSlugFromLocation()
-  if (slug) return slug
-  const urlParams = new URLSearchParams(window.location.search)
-  if (urlParams.get('repo')) return ''
-  const pathFromUrl = urlParams.get('project') || urlParams.get('path')
-  if (pathFromUrl) return pathFromUrl
-  return ''
-}
+import { navigateSpace, readSpaceRoute, type Navigation } from '../utils/space-router'
 
 // Without login the person at the machine runs agents and loops.
 const localTools = () => !hasAccounts()
 
 export const useProjectStore = defineStore('project', {
   state: () => ({
-    projectPath: getInitialProjectPath(),
+    projectPath: readSpaceRoute().path,
     connectionStatus: 'connecting' as 'connecting' | 'connected' | 'no connection',
     projectHistory: JSON.parse(localStorage.getItem('aimparency-project-history') || '[]') as ProjectHistoryEntry[],
     currentView: 'graph' as 'columns' | 'graph' | 'voice',
@@ -70,21 +42,15 @@ export const useProjectStore = defineStore('project', {
   actions: {
     // The address bar names the open project: /spaces/<slug> for a space of this
     // server, ?project=<path> for a directory of this machine.
-    setProjectPath(path: string) {
+    setProjectPath(path: string, navigation: Navigation = 'replace', repo = '') {
       const cleanPath = normalizeProjectPath(path)
       this.projectPath = cleanPath
-      const url = new URL(window.location.href)
-      url.pathname = isSpaceSlug(cleanPath) ? `/spaces/${cleanPath}` : '/'
-      url.searchParams.delete('path')
-      if (cleanPath && !isSpaceSlug(cleanPath)) url.searchParams.set('project', cleanPath)
-      else url.searchParams.delete('project')
+      navigateSpace(cleanPath, navigation, repo)
       if (cleanPath) {
         localStorage.setItem('aimparency-project-path', cleanPath)
       } else {
         localStorage.removeItem('aimparency-project-path')
-        url.searchParams.delete('repo')
       }
-      window.history.replaceState({}, '', url)
     },
 
     addProjectToHistory(path: string, identity: SpaceIdentity = {}) {

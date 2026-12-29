@@ -10,7 +10,7 @@ import { DEFAULT_LOOP, type HookLoop, type HookState } from '../utils/hook-loops
 // The hook's loops: the default (editable, saved only as a new loop) and the
 // space's saved ones in .bowman/hook-loops/, versioned with it.
 
-const props = defineProps<{ state: HookState }>()
+const props = defineProps<{ state: HookState, space?: string }>()
 const emit = defineEmits<{ update: [state: HookState]; close: [] }>()
 
 const projectStore = useProjectStore()
@@ -53,7 +53,7 @@ const run = async (action: () => Promise<HookState & { saved?: string }>) => {
   }
 }
 
-const space = () => projectStore.projectPath
+const space = () => props.space ?? projectStore.projectPath
 const saveDraft = (asNew: boolean) => trpc.continueHook.saveLoop.mutate({
   space: space(),
   slug: asNew || isDefault.value ? undefined : slug.value,

@@ -19,6 +19,9 @@ const { inspectPath, discoverLocalProjects, listSpaces, listDeleted, removeSpace
 }))
 vi.mock('../trpc', () => ({
   trpc: {
+    continueHook: { get: { query: async ({ space }: { space: string }) => ({
+      installed: true, enabled: space === '/work/notes', loop: null, loops: []
+    }) } },
     project: { inspectPath: { query: inspectPath }, discoverLocalProjects: { query: discoverLocalProjects } },
     spaces: { list: { query: listSpaces }, listDeleted: { query: listDeleted }, remove: { mutate: removeSpaceEntry }, restore: { mutate: restoreSpace }, create: { mutate: createSpace }, addRemote: { mutate: addRemote }, addCheckout: { mutate: addCheckout } }
   },
@@ -52,6 +55,23 @@ describe('ProjectSelectionView project kind', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     inspectPath.mockReset()
+  })
+
+  it('shows the active project and lets the row menu open without opening a space', async () => {
+    const wrapper = mountView('', true)
+    expect(wrapper.find('.hook-control').exists()).toBe(false)
+    await wrapper.setProps({ agentsAllowed: true })
+    await flushPromises()
+    expect(wrapper.findAll('.hook-control')).toHaveLength(4)
+    expect(wrapper.findAll('.hook-control .on')).toHaveLength(1)
+    const row = wrapper.get('.discovered-item')
+    expect(row.get('.on').text()).toBe('Hook: Default')
+    await row.get('.history-open-button').trigger('keydown', { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(row.get('.on').element)
+    await row.get('.on').trigger('click')
+    expect(row.get('.menu').text()).toContain('Manage loops')
+    expect(wrapper.emitted('open-discovered-project')).toBeUndefined()
+    wrapper.unmount()
   })
 
   it('labels paths with an existing .bowman as Open space', async () => {

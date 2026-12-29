@@ -5,7 +5,8 @@ import { perfLog } from '../utils/perf-log'
 import { useDataStore, type ProjectLoadStage } from './data'
 import { useHistoryStore } from './history'
 import { useMapStore } from './map'
-import { setRepoUrlParam, useProjectStore } from './project-store'
+import type { Navigation } from '../utils/space-router'
+import { useProjectStore } from './project-store'
 import { useUIStore } from './ui'
 
 export type LoadStep = 'clone' | 'open' | 'read' | 'calculate' | 'restore' | 'view'
@@ -95,7 +96,7 @@ export const useProjectLoadStore = defineStore('project-load', {
     },
 
     // Opens a project path or Git URL. Never rejects: failures show on the screen.
-    async open(target: string) {
+    async open(target: string, navigation: Navigation = 'push') {
       const load = ++latestLoad
       const isCurrent = () => load === latestLoad
       resolveViewReady?.() // a load this one replaces stops waiting for its view
@@ -122,9 +123,8 @@ export const useProjectLoadStore = defineStore('project-load', {
         }
 
         this.resetOpenProject()
-        projectStore.setProjectPath(projectPath)
+        projectStore.setProjectPath(projectPath, navigation, isGitUrl ? target : '')
         projectPath = projectStore.projectPath
-        setRepoUrlParam(isGitUrl ? target : '') // keeps the address of a cloned project shareable
 
         this.enterStep('open')
         await nextPaint()
@@ -185,15 +185,15 @@ export const useProjectLoadStore = defineStore('project-load', {
     },
 
     retry() {
-      void this.open(this.target)
+      void this.open(this.target, 'replace')
     },
 
     // Back to the project selection: from a failed load, or one taking too long.
-    cancel() {
+    cancel(navigation: Navigation = 'replace') {
       latestLoad++
       resolveViewReady?.()
       this.resetOpenProject()
-      useProjectStore().setProjectPath('')
+      useProjectStore().setProjectPath('', navigation)
       useUIStore().endUIStateRestore()
       this.status = 'idle'
       this.viewsMayMount = true

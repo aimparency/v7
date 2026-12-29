@@ -11,7 +11,7 @@
         -2.481761240407088,
         -0.3014318258131866
       ],
-      "weight": 35
+      "weight": 34.3
     },
     {
       "ideaId": "85309202-5a17-487a-afbc-04131756a19d",
@@ -19,7 +19,7 @@
         0.6688028351475127,
         2.4088799820038043
       ],
-      "weight": 35
+      "weight": 34.3
     },
     {
       "ideaId": "740cadc5-880f-4d73-a640-23bd80a1c166",
@@ -27,9 +27,19 @@
         3.7,
         -0.6
       ],
-      "weight": 30,
+      "weight": 29.4,
       "hypothesis": "Labels that never cross the bubble border make the graph readable at a glance, so ideas can be scanned without hovering or zooming.",
       "reflection": "The largest measured corner radius was 96.8% of the bubble at 21 px and 91.9% at 100 px. Geometry holds in Chromium. Long labels may still require zooming to read."
+    },
+    {
+      "ideaId": "d1f8b4fc-6bdf-4a5d-9a00-d215ff8e7513",
+      "relativePosition": [
+        -3.71,
+        0.54
+      ],
+      "weight": 2,
+      "hypothesis": "Moving counts and branch actions into a menu frees vertical space without losing depth controls.",
+      "reflection": "The graph toolbar stayed clear of the side panel at 375, 768 and 1280 pixels. Counts and branch actions remain accessible in the menu."
     }
   ],
   "supportedIdeas": [

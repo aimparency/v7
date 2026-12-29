@@ -30,7 +30,8 @@ import type { LayoutMessage, LayoutRequest, LayoutResult } from '../utils/autola
 import LayoutPreviewPanel from '../components/LayoutPreviewPanel.vue'
 import { hubSpreads } from '../utils/layout-metrics'
 import { trpc } from '../trpc'
-import { GitBranch, X } from 'lucide-vue-next'
+import { useDropdown } from '../composables/useDropdown'
+import { GitBranch, X, Check, ChevronDown } from 'lucide-vue-next'
 
 const dataStore = useDataStore()
 const uiStore = useUIStore()
@@ -68,9 +69,13 @@ function onNodeClick(node: Parameters<typeof selectNode>[0], event?: MouseEvent)
   return selectNode(node, event)
 }
 
-function changeGraphDepth(event: Event) {
+const { root: depthRoot, menuOpen: depthOpen } = useDropdown()
+const depths = ['Full graph', '1 step', '2 steps', '3 steps']
+const depthLabel = computed(() => graphUIStore.phaseFilter ? 'Phase filter' : depths[graphUIStore.branchSteps])
+
+function changeGraphDepth(steps: number) {
   graphUIStore.clearPhaseFilter()
-  graphUIStore.branchSteps = Number((event.target as HTMLSelectElement).value)
+  graphUIStore.branchSteps = steps
   resetBranches()
 }
 
@@ -701,24 +706,28 @@ function toggleSpinOffPreview() {
     />
     <GraphSidePanel v-else-if="graphUIStore.graphColorMode !== 'spin-off'" />
     <div class="top-controls">
-      <div class="branch-controls">
-        <label for="graph-depth">Depth</label>
-        <select id="graph-depth" aria-label="Graph depth"
-          :value="graphUIStore.phaseFilter ? 'phase' : graphUIStore.branchSteps"
+      <div ref="depthRoot" class="branch-controls menu-anchor">
+        <button class="control-btn" aria-label="Graph depth" aria-haspopup="menu" :aria-expanded="depthOpen"
           :disabled="graphUIStore.graphColorMode === 'spin-off'"
-          @change="changeGraphDepth">
-          <option v-if="graphUIStore.phaseFilter" value="phase" disabled>Phase filter</option>
-          <option :value="0">Full graph</option>
-          <option v-for="steps in 3" :key="steps" :value="steps">{{ steps }} {{ steps === 1 ? 'step' : 'steps' }}</option>
-        </select>
-        <small v-if="graphUIStore.graphColorMode === 'spin-off'">Exit spin-off to change depth</small>
-        <template v-if="projection">
-          <span>{{ projection.visible.size }} / {{ branches.children.size }}</span>
-          <button v-if="graphUIStore.graphSelectedIdeaId && projection.open.has(graphUIStore.graphSelectedIdeaId)
-            && branches.children.get(graphUIStore.graphSelectedIdeaId)?.size"
-            @click="graphUIStore.branchOverrides[graphUIStore.graphSelectedIdeaId!] = false">Collapse</button>
-          <button @click="resetBranches" title="Return to the initial graph depth">Reset</button>
-        </template>
+          :title="graphUIStore.graphColorMode === 'spin-off' ? 'Exit spin-off to change depth' : depthLabel"
+          @click="depthOpen = !depthOpen">
+          Depth · {{ depthLabel }} <ChevronDown :size="14" />
+        </button>
+        <div v-if="depthOpen" class="menu" role="menu" aria-label="Depth options" @click="depthOpen = false">
+          <button v-for="(label, steps) in depths" :key="steps" class="menu-item" role="menuitemradio"
+            :aria-checked="depthLabel === label" @click="changeGraphDepth(steps)">
+            <Check :size="14" :style="{ visibility: depthLabel === label ? 'visible' : 'hidden' }" /> {{ label }}
+          </button>
+          <template v-if="projection">
+            <div class="menu-separator"></div>
+            <div class="menu-label">{{ projection.visible.size }} / {{ branches.children.size }} visible</div>
+            <button v-if="graphUIStore.graphSelectedIdeaId && projection.open.has(graphUIStore.graphSelectedIdeaId)
+              && branches.children.get(graphUIStore.graphSelectedIdeaId)?.size"
+              class="menu-item" role="menuitem"
+              @click="graphUIStore.branchOverrides[graphUIStore.graphSelectedIdeaId!] = false">Collapse</button>
+            <button class="menu-item" role="menuitem" @click="resetBranches" title="Return to the initial graph depth">Reset</button>
+          </template>
+        </div>
       </div>
 
       <span
@@ -922,14 +931,8 @@ function toggleSpinOffPreview() {
 
 .branch-controls {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  background: #18212e;
-  color: #b7c8db;
-  border-radius: 6px;
-  font-size: 12px;
-  select, button { background: #273546; color: white; border: 0; border-radius: 4px; padding: 5px; cursor: pointer; }
+  .control-btn { height: 34px; flex-wrap: nowrap; gap: 6px; white-space: nowrap; }
+  .menu { left: 0; right: auto; }
 }
 
 .top-controls {

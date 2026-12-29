@@ -3,7 +3,8 @@ import { computed, defineAsyncComponent, ref, onMounted, onUnmounted, nextTick, 
 import { useUIStore, type IdeaPath } from './stores/ui'
 import { useUIModalStore } from './stores/ui/modal-store'
 import { useGraphUIStore } from './stores/ui/graph-store'
-import { getRepoUrlParam, useProjectStore } from './stores/project-store'
+import { readSpaceRoute } from './utils/space-router'
+import { useProjectStore } from './stores/project-store'
 import { useProjectLoadStore } from './stores/project-load'
 import { useWatchdogStore } from './stores/watchdog'
 import { useDataStore, type Idea } from './stores/data'
@@ -319,14 +320,15 @@ const closeProject = () => {
 const openProjectSelection = () => {
   flushPersistedUIState()
   projectSelectionReturnPath.value = projectStore.projectPath
-  projectStore.setProjectPath('')
+  projectStore.setProjectPath('', 'push')
   projectPathInput.value = '' // the input filters the lists, so start with all of them
 }
 
 const cancelProjectSelection = () => {
   if (!projectSelectionReturnPath.value) return
 
-  projectStore.setProjectPath(projectSelectionReturnPath.value)
+  projectStore.setProjectPath(projectSelectionReturnPath.value, 'pop')
+  window.history.back()
   projectSelectionReturnPath.value = ''
 }
 
@@ -362,9 +364,20 @@ const handleVisibilityChange = () => {
 
 // Opened here, not on mount: the first render already has the loading screen,
 // and no view mounts before the project is there.
-const startupTarget = getRepoUrlParam() || projectStore.projectPath
-projectPathInput.value = getRepoUrlParam()
-const startupLoad = startupTarget ? projectLoad.open(startupTarget) : null
+const startupRepo = readSpaceRoute().repo
+const startupTarget = startupRepo || projectStore.projectPath
+projectPathInput.value = startupRepo
+const startupLoad = startupTarget ? projectLoad.open(startupTarget, 'replace') : null
+
+function onSpaceNavigation() {
+  const { repo, path } = readSpaceRoute()
+  projectSelectionReturnPath.value = ''
+  projectPathInput.value = repo
+  if (!projectLoad.isActive && (repo ? repo === projectLoad.target && projectStore.projectPath : path === projectStore.projectPath)) return
+  flushPersistedUIState()
+  if (repo || path) void projectLoad.open(repo || path, 'pop')
+  else projectLoad.cancel('pop')
+}
 
 // Global keydown handler
 const handleGlobalKeydown = (event: KeyboardEvent) => {
@@ -517,6 +530,7 @@ onMounted(async () => {
   installPerfLoggingControls()
   perfLog('app.mounted')
   // Register global keydown listener
+  window.addEventListener('popstate', onSpaceNavigation)
   window.addEventListener('keydown', handleGlobalKeydown)
   void viewerStore.load()
   window.addEventListener('pagehide', flushPersistedUIState)
@@ -539,6 +553,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  window.removeEventListener('popstate', onSpaceNavigation)
   window.removeEventListener('keydown', handleGlobalKeydown)
   window.removeEventListener('pagehide', flushPersistedUIState)
   window.removeEventListener('beforeunload', flushPersistedUIState)
@@ -725,6 +740,7 @@ onUnmounted(() => {
     <ProjectSelectionView
       v-if="projectStore.isInProjectSelection"
       v-model="projectPathInput"
+      :agents-allowed="agentsAllowed"
       :project-history="projectStore.projectHistory"
       :discovered-projects="discoveredProjects"
       :scanned-roots="discoveredProjectRoots"

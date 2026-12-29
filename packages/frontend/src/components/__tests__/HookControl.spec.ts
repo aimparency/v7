@@ -43,6 +43,30 @@ describe('HookControl', () => {
     wrapper.unmount()
   })
 
+  it('highlights a row’s active loop and changes only that space even during refresh', async () => {
+    const active = { installed: true, enabled: true, loop: 'refactor', loops: [defaultLoop, refactor] }
+    get.mockResolvedValue(active)
+    select.mockResolvedValue({ ...active, enabled: false })
+    const wrapper = mount(HookControl, { global, props: { space: '/other' }, attachTo: document.body })
+    await flushPromises()
+    expect(get).toHaveBeenCalledWith({ space: '/other' })
+    expect(wrapper.get('button.on').text()).toBe('Hook: Refactor')
+    let finish!: (value: typeof active) => void
+    get.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+    await wrapper.get('button').trigger('click')
+    await wrapper.get('.menu-item').trigger('click')
+    await flushPromises()
+    expect(select).toHaveBeenCalledWith({ space: '/other', loop: 'none', agent: undefined })
+    finish(active)
+    await flushPromises()
+    expect(wrapper.find('button.on').exists()).toBe(false)
+    expect(wrapper.get('button').text()).toBe('Hook off')
+    await wrapper.get('button').trigger('click')
+    await wrapper.get('.menu-item:last-child').trigger('click')
+    expect(wrapper.getComponent(HookLoopsModal).props('space')).toBe('/other')
+    wrapper.unmount()
+  })
+
   it('without the hook in the repository it offers to install it for an agent', async () => {
     get.mockResolvedValue({ installed: false, enabled: false, loop: null, loops: [defaultLoop] })
     select.mockResolvedValue({ installed: true, enabled: true, loop: null, loops: [defaultLoop] })
