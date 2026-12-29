@@ -95,7 +95,7 @@
       ],
       "weight": 2,
       "hypothesis": "A visible reload action lets a user recover after a transient chunk failure without having to diagnose a frozen loading screen.",
-      "reflection": "One blocked preload retried automatically. Sustained App import failure and initial bundle failure required manual recovery. Moving detection into the parsed HTML recovered both in Chromium. A request that never settles has no error event."
+      "reflection": "Chromium can retry one aborted preload. Sustained errors need a visible retry. Assumed 15 seconds for a slow request prompt, leaving the original request active. Avoids discarding delayed config or automatically reloading repeatedly."
     }
   ],
   "supportedIdeas": [

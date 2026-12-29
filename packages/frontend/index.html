@@ -18,16 +18,27 @@
     <script>
       // Module scripts run after parsing. This also handles a missing entry
       // bundle, when none of the application's own error handlers can run.
-      window.addEventListener('error', function startupError(event) {
-        if (event.target !== window && !(event.target instanceof HTMLScriptElement)) return;
-        window.removeEventListener('error', startupError, true);
-        const status = document.getElementById('startup-status');
-        if (!status) return;
-        status.textContent = 'Aimparency could not load.';
-        const reload = document.getElementById('startup-reload');
-        reload.hidden = false;
-        reload.onclick = () => window.location.reload();
-      }, true);
+      (() => {
+        function offerReload(message) {
+          const status = document.getElementById('startup-status');
+          if (!status) return window.removeEventListener('error', startupError, true);
+          status.textContent = message;
+          const reload = document.getElementById('startup-reload');
+          reload.hidden = false;
+          reload.onclick = () => window.location.reload();
+        }
+
+        function startupError(event) {
+          if (event.target !== window && !(event.target instanceof HTMLScriptElement)) return;
+          window.removeEventListener('error', startupError, true);
+          clearTimeout(slow);
+          offerReload('Aimparency could not load.');
+        }
+
+        // Keep slow requests alive so the app can still mount on its own.
+        const slow = setTimeout(() => offerReload('Still loading Aimparency…'), 15000);
+        window.addEventListener('error', startupError, true);
+      })();
     </script>
     <script type="module" src="/src/main.ts"></script>
   </body>

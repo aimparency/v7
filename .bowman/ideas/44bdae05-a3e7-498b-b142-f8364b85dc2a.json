@@ -12,7 +12,7 @@
   "committedIn": [],
   "status": {
     "state": "implemented",
-    "comment": "Production Vite build and Chromium Playwright 2/2 passed with intercepted assets. Blocking the entry bundle reproduced indefinite loading before the follow-up. The HTML fallback now handles both missing entry scripts and rejected App imports. Each test unblocks requests, clicks Reload, sees Vue mounted and the fallback removed.",
+    "comment": "Production Vite build and Chromium Playwright 3/3 passed with intercepted assets. Blocking the entry bundle and App import separately reproduced indefinite loading before fixes. Each now offers manual reload and remounts on retry. Holding runtime config reproduced a hidden reload button. After 15 seconds of simulated time, the button appears and releasing the request mounts Vue without reload.",
     "date": 1798512669837
   },
   "intrinsicValue": 0,
