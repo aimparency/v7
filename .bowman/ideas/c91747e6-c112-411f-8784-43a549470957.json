@@ -20,7 +20,8 @@
         2.98,
         -2.27
       ],
-      "weight": 0.9850746268656718
+      "weight": 0.9850746268656718,
+      "reflection": "Median keydown to next frame callback fell from 74.5 to 34 ms when mounting a new column. No data fetching change needed. This is a local headless result, not time to final paint. The existing 300 ms sliding transition still accounts for most elapsed time."
     },
     {
       "ideaId": "ffad71e6-830d-4382-9239-0eb604aaf448",

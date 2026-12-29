@@ -23,11 +23,11 @@ const modalStore = useUIModalStore()
 
 const phaseListRef = ref<HTMLElement | null>(null)
 const virtualSpaceRef = ref<HTMLElement | null>(null)
-const entryElements = ref(new Map<string, HTMLElement>())
+const entryElements = new Map<string, HTMLElement>()
 const measuredHeightByKey = ref(new Map<string, number>())
 const scrollTop = ref(0)
 const viewportHeight = ref(0)
-const resizeObserver = ref<ResizeObserver | null>(null)
+let resizeObserver: ResizeObserver | undefined
 const revealedPlaceholderKey = ref<string | null>(null)
 // Last selection the column acted on; transient gaps never overwrite it.
 let settledSelection: { index: number; key: string; isSelected: boolean } | null = null
@@ -219,15 +219,9 @@ const scroll = useColumnScroll(phaseListRef, getFocus, () => uiStore.isRestoring
 
 useKeepSelectedIdeaVisible(() => uiStore.activeColumn === props.columnIndex, scroll.reveal)
 
-const getOuterHeight = (element: HTMLElement) => {
-  const style = window.getComputedStyle(element)
-  const marginTop = parseFloat(style.marginTop || '0')
-  const marginBottom = parseFloat(style.marginBottom || '0')
-  return element.offsetHeight + marginTop + marginBottom
-}
-
-const measureEntryElement = (entryKey: string, element: HTMLElement) => {
-  const measuredHeight = getOuterHeight(element)
+// The absolute entry shells use padding, no margins. A border-box
+// observation includes that padding and arrives after layout.
+const measureEntryElement = (entryKey: string, measuredHeight: number) => {
   if (measuredHeight <= 0) return
 
   const entryIndex = entries.value.findIndex((entry) => entry.key === entryKey)
@@ -254,16 +248,16 @@ const setEntryElement = (
         ? element.$el
         : null
 
+  // Vue calls function refs again on every render, including scroll and
+  // selection changes. Only register when the underlying element changes.
+  const previous = entryElements.get(entryKey)
+  if (previous === resolvedElement) return
+  if (previous) resizeObserver?.unobserve(previous)
   if (resolvedElement) {
-    entryElements.value.set(entryKey, resolvedElement)
-    measureEntryElement(entryKey, resolvedElement)
-    resizeObserver.value?.observe(resolvedElement)
+    entryElements.set(entryKey, resolvedElement)
+    resizeObserver?.observe(resolvedElement, { box: 'border-box' })
   } else {
-    const previous = entryElements.value.get(entryKey)
-    if (previous) {
-      resizeObserver.value?.unobserve(previous)
-    }
-    entryElements.value.delete(entryKey)
+    entryElements.delete(entryKey)
   }
 }
 
@@ -339,25 +333,23 @@ onMounted(() => {
     settledSelection = { index: props.selectedPhaseIndex, key: initialKey, isSelected: props.isSelected }
   }
   updateViewportMetrics()
-  resizeObserver.value = new ResizeObserver((observedEntries) => {
-    for (const observedEntry of observedEntries) {
-      const element = observedEntry.target
-      if (!(element instanceof HTMLElement)) continue
-      for (const [entryKey, registeredElement] of entryElements.value.entries()) {
-        if (registeredElement === element) {
-          measureEntryElement(entryKey, element)
-          break
-        }
-      }
+  resizeObserver = new ResizeObserver(observations => {
+    for (const { target, borderBoxSize } of observations) {
+      if (!(target instanceof HTMLElement)) continue
+      const key = target.dataset.entryKey
+      if (!key || entryElements.get(key) !== target) continue
+      measureEntryElement(key, borderBoxSize?.[0]?.blockSize ?? target.offsetHeight)
     }
   })
+  // Initial refs are populated before onMounted.
+  for (const element of entryElements.values()) resizeObserver.observe(element, { box: 'border-box' })
   void updateRevealedPlaceholder()
   scroll.reveal()
 })
 
 onBeforeUnmount(() => {
-  resizeObserver.value?.disconnect()
-  resizeObserver.value = null
+  resizeObserver?.disconnect()
+  resizeObserver = undefined
 })
 </script>
 
@@ -381,6 +373,7 @@ onBeforeUnmount(() => {
         <template v-for="entry in visibleEntries" :key="entry.key">
         <div
           :ref="(element) => setEntryElement(entry.key, element)"
+          :data-entry-key="entry.key"
           class="entry-shell virtual-entry"
           :class="{
             'separator-entry': entry.type === 'separator',

@@ -53,11 +53,36 @@ describe('Column.vue auto-scroll', () => {
       isActive: true,
       selectedPhaseIndex: uiStore.findSelectedPhaseIndex(0)
     }))
-    mount(Host, { attachTo: document.body })
+    const wrapper = mount(Host, { attachTo: document.body })
     await settle()
     scrollTo.mockClear()
-    return { dataStore, uiStore }
+    return { dataStore, uiStore, wrapper }
   }
+
+  it('observes initial shells once and uses border-box updates for row offsets', async () => {
+    const observe = vi.fn()
+    const unobserve = vi.fn()
+    let resize!: (entries: Partial<ResizeObserverEntry>[]) => void
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: typeof resize) { resize = callback }
+      observe = observe
+      unobserve = unobserve
+      disconnect() {}
+    })
+    const { dataStore, wrapper } = await mountColumn()
+    try {
+      const first = wrapper.get('[data-entry-key="phase:first"]').element
+      expect(observe).toHaveBeenCalledWith(first, { box: 'border-box' })
+      const calls = observe.mock.calls.length
+      resize([{ target: first, borderBoxSize: [{ blockSize: 123.5, inlineSize: 300 }] }])
+      await nextTick()
+      expect(wrapper.get('[data-entry-key="phase:second"]').attributes('style')).toContain('translateY(123.5px)')
+      expect(observe).toHaveBeenCalledTimes(calls)
+      dataStore.meta = { rootPhaseIds: ['second', 'third'] }
+      await nextTick()
+      expect(unobserve).toHaveBeenCalledWith(first)
+    } finally { wrapper.unmount() }
+  })
 
   it('scrolls when the selection is navigated to another entry', async () => {
     const { uiStore } = await mountColumn()

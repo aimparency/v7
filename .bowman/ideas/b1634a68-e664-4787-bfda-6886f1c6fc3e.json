@@ -11,9 +11,9 @@
   ],
   "committedIn": [],
   "status": {
-    "state": "human-dependent",
-    "comment": "Not reproducible by an agent (2026-10-31 measurement found no long tasks). Felix: when it feels slow again, name the column/idea where you pressed l, or record one press with the DevTools Performance panel and save the trace.",
-    "date": 1793551645855
+    "state": "implemented",
+    "comment": "Reproduced from Q3 2026 on a copy of the space with a two-column window. Pressing l twice mounted two new columns. Chromium measurements over three fresh sessions showed 192 synchronous entry style reads per pair before and 0 after observing border boxes. Six keydown-to-next-rAF times fell from 197/73/76/71/78/70 ms to 30/33/38/36/31/35 ms. No >50 ms tasks in the second sample. Checked adjacent rows after top/middle/end scrolling at widths 800/1024/1280, zero gaps or overlap. 33 tests passed, Vite build and vue-tsc passed. CSS slide unchanged.",
+    "date": 1798514852409
   },
   "intrinsicValue": 0,
   "cost": 1,
