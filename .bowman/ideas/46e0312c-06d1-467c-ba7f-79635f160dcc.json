@@ -1,0 +1,24 @@
+{
+  "id": "46e0312c-06d1-467c-ba7f-79635f160dcc",
+  "text": "Clip the empty interior of each graph arrow before fragment shading",
+  "description": "OBSERVED in Chromium SwiftShader on a copy of the space at 960×540. Six intervals with all passes took 467–533 ms, omitting arrows 33–50 ms. The current three-vertex wedge reaches the arc center. Try four vertices with the innermost edge entirely inside the invisible central disk. Preserve the existing interpolation, cap, target, selection and antialiasing.",
+  "archived": false,
+  "color": "#66632d",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "bb023302-bd2f-49dc-99f0-83f7eb746e57"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "implemented",
+    "comment": "Chromium SwiftShader 960×540, 1008 ideas. Original full scene 467–533 ms intervals in pass isolation, 33–50 without arrows. Four vertices still took ~450 ms. Six segments measured 133–167 ms on the final build and graph inbox draft/cancel passed. Compared 48 original vs new samples across zoom, selection, width and round caps. Sum absolute alpha error 53515/19531251 (0.27%), eight pixels lost and five added above 5/255 versus zero. Some individual boundary differences reach 255. 28 WebGL tests, Vite build and vue-tsc passed.",
+    "date": 1798514675903
+  },
+  "intrinsicValue": 0,
+  "cost": 3,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

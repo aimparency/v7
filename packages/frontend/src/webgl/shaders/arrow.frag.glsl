@@ -34,6 +34,9 @@ layout(location = 1) out vec4 outMovement;
 const float TWO_PI = 6.28318530718;
 
 void main() {
+  // Clip the strip to the original triangle's tangent edge.
+  if (v_distFromM > 1.0) discard;
+
   // Correct tip from linear to radial interpolation
   // Linear: tip = 0.5*b0 + 0*b1 + 1*b2, distFromM = b1 + b2
   // Radial: correctedTip = b2 / (b1 + b2)

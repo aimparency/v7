@@ -1,14 +1,14 @@
 #version 300 es
 // Arrow Vertex Shader (Triangle-based Arc Rendering)
-// Uses 3 vertices: M (arc center), V1 (towards source S), V2 (towards tip on T)
+// A triangle strip follows the annulus.
 
-// Per-vertex attribute (0, 1, or 2 for triangle vertex index)
-in float a_vertexIndex;
+// Position along the tangent edge and half a segment (zero on inner vertices).
+in vec2 a_strip;
 
 // Per-instance attributes
-in vec2 a_arcCenter;            // M - arc center (vertex 0)
-in vec2 a_triangleV1;           // Extended towards S (vertex 1)
-in vec2 a_triangleV2;           // Extended towards tip (vertex 2)
+in vec2 a_arcCenter;            // M - arc center
+in vec2 a_triangleV1;           // Extended towards S
+in vec2 a_triangleV2;           // Extended towards tip
 in float a_centerRadius;        // Distance from M to arc centerline
 in float a_normalizedHalfWidth; // halfWidth / centerRadius (precomputed)
 in float a_trunkLength;         // Where trunk ends (precomputed, 0-1)
@@ -47,27 +47,25 @@ flat out float v_selected;
 flat out float v_pixelsPerWorld; // Camera zoom: screen pixels per world unit (for AA)
 
 void main() {
-  // Select vertex position based on index
-  vec2 worldPos;
-  float tip;
-  float distFromM;
-
-  if (a_vertexIndex < 0.5) {
-    // Vertex 0: M (arc center)
-    worldPos = a_arcCenter;
-    tip = 0.5;
-    distFromM = 0.0;
-  } else if (a_vertexIndex < 1.5) {
-    // Vertex 1: towards source S
-    worldPos = a_triangleV1;
-    tip = 0.0;
-    distFromM = 1.0;
-  } else {
-    // Vertex 2: towards tip on T
-    worldPos = a_triangleV2;
-    tip = 1.0;
-    distFromM = 1.0;
+  // Divide the original tangent edge into equal segments. Each ray
+  // has an inner and an outer point, leaving a pixel for antialiasing.
+  float t = a_strip.x;
+  vec2 ray = mix(a_triangleV1, a_triangleV2, t) - a_arcCenter;
+  float halfWidth = a_centerRadius * a_normalizedHalfWidth;
+  float pad = 1.0 / max(u_viewMatrix[0][0], 1e-4);
+  float radius = max(0.0, a_centerRadius - halfWidth - pad);
+  if (a_strip.y > 0.0) {
+    // The widest angular step is bounded by a segment centered on
+    // the tangent point. Expand by sec(half step) so even the middle
+    // of the outer chord covers the arc.
+    float outerRadius = a_centerRadius + halfWidth;
+    float halfStep = length(a_triangleV2 - a_triangleV1) * a_strip.y;
+    radius = (outerRadius + pad) * length(vec2(1.0, halfStep / max(outerRadius, 1e-6)));
   }
+  float distFromM = radius / max(length(ray), 1e-6);
+  vec2 worldPos = a_arcCenter + ray * distFromM;
+  // Preserve the full triangle's linear interpolants for radial correction.
+  float tip = mix(0.5, t, distFromM);
 
   // Apply camera transform
   vec3 viewPos = u_viewMatrix * vec3(worldPos, 1.0);

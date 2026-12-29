@@ -2,12 +2,22 @@
  * WebGL2 Arrow Renderer (Triangle-based Arc Rendering)
  *
  * Renders arrows as annulus segments using triangles.
- * Each arrow is one triangle: M (arc center) + two points on tangent line at tip.
+ * Each arrow uses a strip between the inner and outer bounds of its arc.
  */
 
 import type { ArrowGeometry } from './utils/arrow-geometry'
 import arrowVertexShaderSource from './shaders/arrow.vert.glsl?raw'
 import arrowFragmentShaderSource from './shaders/arrow.frag.glsl?raw'
+
+// Two vertices per ray. Keep the subdivision and the shader's angular
+// bound together in a single static buffer, shared by all instances.
+const SEGMENTS = 6
+export const arrowStrip = Float32Array.from(
+  Array.from({ length: SEGMENTS + 1 }, (_, i) => [
+    i / SEGMENTS, 0,
+    i / SEGMENTS, 1 / (2 * SEGMENTS)
+  ]).flat()
+)
 
 export interface EdgeData {
   id: string
@@ -30,12 +40,12 @@ export class ArrowRenderer {
   private canvas: HTMLCanvasElement
 
   private program: WebGLProgram | null = null
-  private vertexIndexBuffer: WebGLBuffer | null = null
+  private stripBuffer: WebGLBuffer | null = null
   private instanceBuffer: WebGLBuffer | null = null
   private instanceData: Float32Array
 
   // Attribute locations
-  private a_vertexIndex: number = -1
+  private a_strip: number = -1
   private a_arcCenter: number = -1
   private a_triangleV1: number = -1
   private a_triangleV2: number = -1
@@ -90,7 +100,7 @@ export class ArrowRenderer {
     }
 
     // Get attribute locations
-    this.a_vertexIndex = gl.getAttribLocation(this.program, 'a_vertexIndex')
+    this.a_strip = gl.getAttribLocation(this.program, 'a_strip')
     this.a_arcCenter = gl.getAttribLocation(this.program, 'a_arcCenter')
     this.a_triangleV1 = gl.getAttribLocation(this.program, 'a_triangleV1')
     this.a_triangleV2 = gl.getAttribLocation(this.program, 'a_triangleV2')
@@ -113,11 +123,9 @@ export class ArrowRenderer {
     this.u_jitter = gl.getUniformLocation(this.program, 'u_jitter')
     this.u_time = gl.getUniformLocation(this.program, 'u_time')
 
-    // Create vertex index buffer (3 vertices: 0, 1, 2)
-    const vertexIndices = new Float32Array([0, 1, 2])
-    this.vertexIndexBuffer = gl.createBuffer()
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexIndexBuffer)
-    gl.bufferData(gl.ARRAY_BUFFER, vertexIndices, gl.STATIC_DRAW)
+    this.stripBuffer = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.stripBuffer)
+    gl.bufferData(gl.ARRAY_BUFFER, arrowStrip, gl.STATIC_DRAW)
 
     // Create instance buffer
     this.instanceBuffer = gl.createBuffer()
@@ -200,10 +208,10 @@ export class ArrowRenderer {
     gl.uniform2f(this.u_jitter, jitterX, jitterY)
     gl.uniform1f(this.u_time, time)
 
-    // Bind vertex index buffer (per-vertex, not instanced)
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexIndexBuffer)
-    gl.enableVertexAttribArray(this.a_vertexIndex)
-    gl.vertexAttribPointer(this.a_vertexIndex, 1, gl.FLOAT, false, 0, 0)
+    // Bind strip buffer (per-vertex, not instanced)
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.stripBuffer)
+    gl.enableVertexAttribArray(this.a_strip)
+    gl.vertexAttribPointer(this.a_strip, 2, gl.FLOAT, false, 0, 0)
     // NOT instanced - divisor stays 0
 
     // Bind instance buffer
@@ -237,8 +245,7 @@ export class ArrowRenderer {
       }
     }
 
-    // Draw triangles (3 vertices per instance) - WebGL2 native
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, Math.min(this.edges.length, this.maxEdges))
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, arrowStrip.length / 2, Math.min(this.edges.length, this.maxEdges))
 
     // Reset divisors
     for (const attr of attrs) {
@@ -250,7 +257,7 @@ export class ArrowRenderer {
 
   destroy(): void {
     const gl = this.gl
-    if (this.vertexIndexBuffer) gl.deleteBuffer(this.vertexIndexBuffer)
+    if (this.stripBuffer) gl.deleteBuffer(this.stripBuffer)
     if (this.instanceBuffer) gl.deleteBuffer(this.instanceBuffer)
     if (this.program) gl.deleteProgram(this.program)
   }

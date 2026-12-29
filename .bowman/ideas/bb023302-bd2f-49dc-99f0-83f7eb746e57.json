@@ -13,7 +13,7 @@
         17.56,
         -20.05
       ],
-      "weight": 1
+      "weight": 11.875
     },
     {
       "ideaId": "6600de0d-1c82-40d9-a0d7-cf6b9bf7fc59",
@@ -21,7 +21,7 @@
         -1.0918365588595498,
         -2.2489759733571493
       ],
-      "weight": 1
+      "weight": 11.875
     },
     {
       "ideaId": "7621e006-e194-4b2c-b3f1-d4bdef976b03",
@@ -29,7 +29,7 @@
         -0.65,
         -23.03
       ],
-      "weight": 1
+      "weight": 11.875
     },
     {
       "ideaId": "0a8bdb94-8427-4f05-9c22-ca526c903ba9",
@@ -37,7 +37,7 @@
         1.9372313748440257,
         -1.580232451356422
       ],
-      "weight": 1
+      "weight": 11.875
     },
     {
       "ideaId": "92c0e508-4685-4927-8dfc-f836a16de0a7",
@@ -45,7 +45,7 @@
         1.25479180924598,
         2.1622898777567268
       ],
-      "weight": 1
+      "weight": 11.875
     },
     {
       "ideaId": "150dc21a-66bb-4293-a974-2b90dbca30bc",
@@ -53,7 +53,7 @@
         8.87,
         -25.46
       ],
-      "weight": 1
+      "weight": 11.875
     },
     {
       "ideaId": "5e1d4d48-646b-4965-88fa-2e2a27fab911",
@@ -61,7 +61,17 @@
         1.9431716794206664,
         -1.572922065551077
       ],
-      "weight": 1
+      "weight": 11.875
+    },
+    {
+      "ideaId": "46e0312c-06d1-467c-ba7f-79635f160dcc",
+      "relativePosition": [
+        -3.58,
+        -1.1
+      ],
+      "weight": 5,
+      "hypothesis": "A clipped strip halves median software-rendered frame time on the same graph with no material change in arrow coverage. Reject on missed pixels beyond rasterization tolerance or a smaller speedup.",
+      "reflection": "Narrowing the area drawn around the curved band more than halved observed frame intervals on software rendering. A single inner chord left too much empty area. The six-segment strip adds vertex work. Hardware GPU performance remains unmeasured and pixel coverage is not identical."
     }
   ],
   "supportedIdeas": [
@@ -75,7 +85,7 @@
   },
   "intrinsicValue": 0,
   "cost": 1,
-  "selfWeight": 1,
+  "selfWeight": 11.875,
   "duration": 1,
   "costVariance": 0,
   "valueVariance": 0
