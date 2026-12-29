@@ -43,7 +43,8 @@
         -1.02
       ],
       "weight": 1,
-      "hypothesis": "A second operator can reproduce the first instance’s useful behavior without inheriting the founder’s private context or access."
+      "hypothesis": "A second operator can reproduce the first instance’s useful behavior without inheriting the founder’s private context or access.",
+      "reflection": "The draft separates backup recovery from routine output acceptance. Independent operation remains untested until a group runs the pilot."
     }
   ],
   "supportedIdeas": [

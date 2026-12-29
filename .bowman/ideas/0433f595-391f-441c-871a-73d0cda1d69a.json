@@ -1,0 +1,24 @@
+{
+  "id": "0433f595-391f-441c-871a-73d0cda1d69a",
+  "text": "Invite Commons Hub to try a weekly digest for 30 days",
+  "description": "Hi Commons Hub team, would you like to try running Aimparency independently for 30 days? One possible job is a weekly draft digest of public community updates. You choose the job, two operators and a compute cap you control. Nothing goes out automatically. I’ll stay out of operations for the month. You can stop anytime. If interested, please reply with the job, lead, backup, cap and start date.\n\nPilot checklist\n• Agree on acceptance criteria. Both operators verify access with group-owned accounts. Enable a hard spending limit or use local compute.\n• Weekly record date, result link, accepted or rejected and why, cumulative spend, who intervened, minutes and reason. Keep credentials private.\n• Week two, pause a scheduled draft in the pilot only. Have the backup resume it and verify exactly one draft. Record recovery time.\n• Day 30, check for two accepted results, successful recovery, cap compliance and zero Felix interventions. Decide whether to fund another month. Log missing capabilities before retrying.",
+  "archived": false,
+  "color": "#6d642d",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "aadfe346-c570-42b2-809c-05eb80c5d128"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "ai-proposition",
+    "comment": "Draft only. No invitation sent.",
+    "date": 1798512522802
+  },
+  "intrinsicValue": 0,
+  "cost": 1,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}

@@ -5,19 +5,29 @@
   "archived": false,
   "color": "#615d27",
   "tags": [],
-  "supportingConnections": [],
+  "supportingConnections": [
+    {
+      "ideaId": "0433f595-391f-441c-871a-73d0cda1d69a",
+      "relativePosition": [
+        3.7,
+        -0.62
+      ],
+      "weight": 10,
+      "hypothesis": "A specific job and explicit limits let a group opt in and name both operators in one reply."
+    }
+  ],
   "supportedIdeas": [
     "24b6fa31-c2d3-4f9b-b3f9-cff3f89ab011"
   ],
   "committedIn": [],
   "status": {
-    "state": "open",
-    "comment": "",
-    "date": 1798496945347
+    "state": "human-dependent",
+    "comment": "Who will send the invitation in 0433f595 and secure a willing group with two operators? No contact made.",
+    "date": 1798512529841
   },
   "intrinsicValue": 0,
   "cost": 5,
-  "selfWeight": 1,
+  "selfWeight": 90,
   "duration": 1,
   "costVariance": 0,
   "valueVariance": 0
