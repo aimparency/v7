@@ -55,6 +55,19 @@ export async function readOrNull(file: string): Promise<string | null> {
   }
 }
 
+// Pending checks usually scan the entire space. Bound outstanding reads and
+// stop scheduling batches once a caller finds a legacy record.
+export async function* readForMigrationCheck(files: string[]) {
+  const batchSize = 16;
+  for (let start = 0; start < files.length; start += batchSize) {
+    const batch = files.slice(start, start + batchSize);
+    const contents = await Promise.all(batch.map(readOrNull));
+    for (const [index, raw] of contents.entries()) {
+      if (raw !== null) yield { file: batch[index], raw };
+    }
+  }
+}
+
 export async function exists(p: string): Promise<boolean> {
   try {
     await fs.access(p);

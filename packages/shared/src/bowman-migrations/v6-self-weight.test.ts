@@ -45,3 +45,18 @@ test('the v5 fixture migrates, a second run changes nothing, and a loopWeight br
   await migrateSelfWeightFiles(bowman);
   assert.equal((await readJson(file('ideas', ROOT_ID))).selfWeight, 3);
 });
+
+test('pending checks reach archived records after multiple batches and malformed files', async t => {
+  const bowman = await fs.mkdtemp(path.join(os.tmpdir(), 'bowman-batches-'));
+  t.after(() => fs.rm(bowman, { recursive: true, force: true }));
+  const active = path.join(bowman, 'ideas');
+  const archived = path.join(bowman, 'archived-ideas');
+  await fs.mkdir(active);
+  await fs.mkdir(archived);
+  for (let i = 0; i < 35; i++) {
+    await fs.writeFile(path.join(active, i + '.json'), i === 0 ? '{' : '{"selfWeight":1}');
+  }
+  assert.equal(await needsSelfWeightMigration(bowman), false);
+  await fs.writeFile(path.join(archived, 'legacy.json'), '{"loopWeight":0}');
+  assert.equal(await needsSelfWeightMigration(bowman), true);
+});

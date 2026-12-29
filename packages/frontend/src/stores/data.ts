@@ -1415,13 +1415,14 @@ export const useDataStore = defineStore('data', {
       const releaseUpdates = this.subscribeToUpdates(projectPath, { hold: true });
       followIdeaActivity(projectPath);
 
-      const reporting = <T>(request: Promise<T>) => request.then((value) => {
-        if (isCurrent()) onProgress?.('opening');
+      const reporting = <T>(stage: 'meta' | 'access' | 'ideas' | 'phases', request: Promise<T>) => request.then((value) => {
+        perfLog('data.loadProject:' + stage);
+        if ((stage === 'meta' || stage === 'access') && isCurrent()) onProgress?.('opening');
         return value;
       });
       const [meta, access] = await Promise.all([
-        reporting(trpc.project.getMeta.query({ space: projectPath })),
-        reporting(trpc.project.getAccess.query({ space: projectPath }))
+        reporting('meta', trpc.project.getMeta.query({ space: projectPath })),
+        reporting('access', trpc.project.getAccess.query({ space: projectPath }))
       ]);
       if (!isCurrent()) return false;
 
@@ -1429,21 +1430,24 @@ export const useDataStore = defineStore('data', {
       // ideas); the subscription keeps it live afterwards.
       await onProgress?.('reading');
       const [phases, ideaScan] = await Promise.all([
-        trpc.phase.list.query({ space: projectPath }),
-        trpc.project.loadIdeas.query({ space: projectPath })
+        reporting('phases', trpc.phase.list.query({ space: projectPath })),
+        reporting('ideas', trpc.project.loadIdeas.query({ space: projectPath }))
       ]);
       if (!isCurrent()) return false;
 
       await onProgress?.('applying');
       if (!isCurrent()) return false;
+      perfLog('data.loadProject:apply');
       this.meta = meta;
       this.applyAccess(projectPath, access);
       void this.loadOffers(projectPath);
       this.applyPhaseList(phases, Object.keys(this.phases));
       this.applyIdeaScan(ideaScan);
+      perfLog('data.loadProject:applied');
       await releaseUpdates();
       if (!isCurrent()) return false;
       flushRemoteIdeaUpdates();
+      perfLog('data.loadProject:calculate');
       this.recalculateValuesNow();
 
       backendConnection.onDrop = () => projectStore.setConnectionStatus('connecting');

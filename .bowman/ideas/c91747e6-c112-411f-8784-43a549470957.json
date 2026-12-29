@@ -29,7 +29,8 @@
         3.74
       ],
       "weight": 1,
-      "hypothesis": "Most of the remaining built-app delay sits in one stage between data arrival and paint; measuring the stages finds it. Refuted if the time spreads evenly with no stage over ~30%."
+      "hypothesis": "Most of the remaining built-app delay sits in one stage between data arrival and paint; measuring the stages finds it. Refuted if the time spreads evenly with no stage over ~30%.",
+      "reflection": "Metadata dominated total project load in three warm-vector runs. After delivery, showing the graph took over 80% of the remaining time. UI restore was small. Cold metadata includes pending migration scans, but repeated slow metadata responses cannot be explained by that alone. The isolated 66% median scan reduction is not an end-to-end estimate."
     },
     {
       "ideaId": "41a8dc3e-1fc2-47e9-a1cd-0290d5e85fb4",
@@ -77,9 +78,9 @@
   },
   "intrinsicValue": 0,
   "cost": 1,
+  "realizedCostUsd": 0.256597,
   "selfWeight": 1,
   "duration": 1,
   "costVariance": 0,
-  "valueVariance": 0,
-  "realizedCostUsd": 0.256597
+  "valueVariance": 0
 }

@@ -7,7 +7,7 @@
 // and wins.
 
 import path from 'node:path';
-import { listJsonFiles, readOrNull, rewriteJson } from './json-files.js';
+import { listJsonFiles, readForMigrationCheck, rewriteJson } from './json-files.js';
 
 const IDEA_DIRS = ['ideas', 'archived-ideas'];
 
@@ -23,10 +23,9 @@ async function ideaFiles(bowmanPath: string): Promise<string[]> {
 }
 
 export async function needsSelfWeightMigration(bowmanPath: string): Promise<boolean> {
-  for (const file of await ideaFiles(bowmanPath)) {
-    const raw = await readOrNull(file);
+  for await (const { raw } of readForMigrationCheck(await ideaFiles(bowmanPath))) {
     try {
-      if (raw !== null && 'loopWeight' in (JSON.parse(raw) ?? {})) return true;
+      if ('loopWeight' in (JSON.parse(raw) ?? {})) return true;
     } catch {
       // unparseable files are the consistency tools' business
     }

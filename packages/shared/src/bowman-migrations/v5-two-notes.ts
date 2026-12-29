@@ -11,7 +11,7 @@
 // by new code and wins.
 
 import path from 'node:path';
-import { listJsonFiles, readOrNull, rewriteJson } from './json-files.js';
+import { listJsonFiles, readForMigrationCheck, rewriteJson } from './json-files.js';
 
 const IDEA_DIRS = ['ideas', 'archived-ideas'];
 const CONNECTION_LISTS = ['supportingConnections', 'supportingRepos'];
@@ -78,10 +78,8 @@ async function ideaFiles(bowmanPath: string): Promise<string[]> {
 
 export async function needsTwoNotesMigration(bowmanPath: string): Promise<boolean> {
   const files = [path.join(bowmanPath, 'meta.json'), ...(await ideaFiles(bowmanPath))];
-  for (const file of files) {
-    const raw = await readOrNull(file);
+  for await (const { file, raw } of readForMigrationCheck(files)) {
     try {
-      if (raw === null) continue;
       const record = JSON.parse(raw);
       if (file.endsWith('meta.json')
         ? record?.statuses?.some?.((status: any) => status && 'promptsEvaluation' in status)

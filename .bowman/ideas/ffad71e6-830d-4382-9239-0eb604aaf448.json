@@ -11,9 +11,9 @@
   ],
   "committedIn": [],
   "status": {
-    "state": "human-dependent",
-    "comment": "Needs a running built app, and AGENTS.md forbids agents starting servers. Felix: either record three reloads of the built app (pnpm start) with the console's perfLog output saved, or allow the agent to start one vite preview on a spare port for this measurement.",
-    "date": 1793609678697
+    "state": "implemented",
+    "comment": "Measured production assets via Playwright routes against the running backend and a 1008-idea copy. Three fresh contexts with a populated vector cache (?perf) took 3274/3459/3190 ms for meta+access, 313/204/310 ms for parallel phases+ideas, 246/311/166 ms applying through calculation, 16/10/7 ms restoring UI and 1865/1692/1895 ms showing the graph. No local idea cache in this path. Added stage marks. Bounded reads of 16 for migration pending checks. Alternating original/changed scans on same copy: 1361/1476/1205 vs 561/421/468 ms. 34 migration and 16 frontend tests passed, production build passed, pnpm verify:migration . unchanged. No server restart. Isolated speedup only.",
+    "date": 1798513015440
   },
   "intrinsicValue": 0,
   "cost": 3,

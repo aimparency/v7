@@ -159,9 +159,12 @@ export const useProjectLoadStore = defineStore('project-load', {
         await nextPaint()
         if (!isCurrent()) return
         await this.restoreView()
+        perfLog('project.restoreView:done')
         if (!isCurrent()) return
 
+        perfLog('project.showView:start')
         await this.showView()
+        perfLog('project.showView:done')
         if (!isCurrent()) return
 
         projectStore.addProjectToHistory(projectPath, { repoId: dataStore.meta?.repoId, name: dataStore.meta?.name })
