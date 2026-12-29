@@ -12,7 +12,7 @@
   "committedIn": [],
   "status": {
     "state": "implemented",
-    "comment": "Vite production build passed. Playwright Chromium with intercepted built assets passed 1/1. Blocking App JS through preload and import displayed the failure. Restoring access and clicking Reload mounted Vue and removed the fallback.",
+    "comment": "Production Vite build and Chromium Playwright 2/2 passed with intercepted assets. Blocking the entry bundle reproduced indefinite loading before the follow-up. The HTML fallback now handles both missing entry scripts and rejected App imports. Each test unblocks requests, clicks Reload, sees Vue mounted and the fallback removed.",
     "date": 1798512669837
   },
   "intrinsicValue": 0,

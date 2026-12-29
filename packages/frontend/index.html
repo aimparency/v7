@@ -15,6 +15,20 @@
       <span id="startup-status" role="status">Loading Aimparency</span>
       <button id="startup-reload" hidden style="margin-left: 1em">Reload</button>
     </div></div>
+    <script>
+      // Module scripts run after parsing. This also handles a missing entry
+      // bundle, when none of the application's own error handlers can run.
+      window.addEventListener('error', function startupError(event) {
+        if (event.target !== window && !(event.target instanceof HTMLScriptElement)) return;
+        window.removeEventListener('error', startupError, true);
+        const status = document.getElementById('startup-status');
+        if (!status) return;
+        status.textContent = 'Aimparency could not load.';
+        const reload = document.getElementById('startup-reload');
+        reload.hidden = false;
+        reload.onclick = () => window.location.reload();
+      }, true);
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
