@@ -5,7 +5,18 @@
   "archived": false,
   "color": "#615e28",
   "tags": [],
-  "supportingConnections": [],
+  "supportingConnections": [
+    {
+      "ideaId": "f06cc9f5-3a02-4dc0-b4ba-419bfaad2934",
+      "relativePosition": [
+        3.07,
+        -2.16
+      ],
+      "weight": 5,
+      "hypothesis": "RESEARCHED https://developers.openai.com/community/codex-for-oss describes credits for eligible maintainer automation. INFERRED counting donated credits separately will change at least one continue decision in a small simulated budget grid. Refute if the two rules always agree. Funding eligibility and real renewal demand remain unknown.",
+      "reflection": "The grid shows why a contributor should see both full renewal cost and how many runs the recurring budget alone covers. For 15 contributed, 5 hosting and four runs at 3, a credit of 10 hides a gap of 2. Three runs still fit. Whether anyone renews remains untested."
+    }
+  ],
   "supportedIdeas": [
     "24b6fa31-c2d3-4f9b-b3f9-cff3f89ab011"
   ],
@@ -17,7 +28,7 @@
   },
   "intrinsicValue": 0,
   "cost": 4,
-  "selfWeight": 1,
+  "selfWeight": 95,
   "duration": 1,
   "costVariance": 0,
   "valueVariance": 0

@@ -11,7 +11,17 @@
         -2.3937921515821654,
         0.048938464859147
       ],
-      "weight": 1
+      "weight": 48.5
+    },
+    {
+      "ideaId": "269480b0-1fb5-46e5-8893-a76c905814ec",
+      "relativePosition": [
+        -0.64,
+        3.7
+      ],
+      "weight": 3,
+      "hypothesis": "RESEARCHED https://www.anthropic.com/research/ai-changing-ai-research distinguishes human contributions of access, context and judgment. INFERRED rechecking technical prerequisites can remove at least one request in the next ten. Refute if all still require a human.",
+      "reflection": "Refuted on this sample, 0/10 removable after ffad71e6. A targeted check for obsolete local runtime assumptions is more promising than reopening recent outreach and account tasks."
     }
   ],
   "supportedIdeas": [
@@ -27,8 +37,8 @@
   },
   "intrinsicValue": 0,
   "cost": 1,
+  "selfWeight": 48.5,
   "duration": 1,
   "costVariance": 0,
-  "valueVariance": 0,
-  "selfWeight": 1
+  "valueVariance": 0
 }
