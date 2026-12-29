@@ -63,7 +63,7 @@ export async function* readForMigrationCheck(files: string[]) {
     const batch = files.slice(start, start + batchSize);
     const contents = await Promise.all(batch.map(readOrNull));
     for (const [index, raw] of contents.entries()) {
-      if (raw !== null) yield { file: batch[index], raw };
+      if (raw !== null) yield { file: batch[index]!, raw };
     }
   }
 }
