@@ -11,9 +11,9 @@
   ],
   "committedIn": [],
   "status": {
-    "state": "partially",
-    "comment": "Building the measured circle fit in a utility with unit tests.",
-    "date": 1795553005574
+    "state": "implemented",
+    "comment": "Measured full titles in em, fit rows to circle chords, cached by title. Safe punctuation and camelCase breaks, grapheme-aware Latin fallback hyphens. 10 unit tests, vue-tsc and Vite build passed. Chromium reported 0 overflowing corners for 6314 SVG lines from 1011 titles at 21 and 100 px radius. Production app on project copy passed for 70 lines in 13 visible labels. Dictionary breaks remain separate.",
+    "date": 1798513779422
   },
   "intrinsicValue": 0,
   "cost": 3,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, shallowRef, nextTick, onMounted, onUnmounted, computed, watch } from 'vue'
+import { createLabelLayout, labelFontSize } from '../utils/circle-label'
 import { useDataStore } from '../stores/data'
 import { useUIStore } from '../stores/ui'
 import { useGraphUIStore } from '../stores/ui/graph-store'
@@ -312,6 +313,7 @@ const offerCards = computed(() => {
     })
 })
 
+const labelLayout = createLabelLayout()
 const renderNodes = computed(() => {
     trigger.value;
     const currentIdeaId = graphUIStore.graphSelectedIdeaId
@@ -325,7 +327,7 @@ const renderNodes = computed(() => {
             x: n.renderPos[0],
             y: n.renderPos[1],
             r: n.r,
-            text: n.text,
+            label: labelLayout(n.text),
             hidden: projection.value?.hidden.get(n.id),
             selected: n.id === currentIdeaId,
             active: n.id === activeIdea?.id,
@@ -562,33 +564,6 @@ async function applyLayoutPreview() {
   useToastStore().info(`Layout changed ${ideas} ideas (${applied.length} connections).`)
 }
 
-// Helper: split node text into lines for label rendering
-function getNodeTitleLines(text: string): string[] {
-  const words = text.split(' ')
-  const lines: string[] = []
-  let currentLine = words[0] || ''
-  const maxChars = 12
-
-  for (let i = 1; i < words.length; i++) {
-    const word = words[i]
-    if (word === undefined) continue
-
-    if (currentLine.length + 1 + word.length <= maxChars) {
-      currentLine += (currentLine.length > 0 ? ' ' : '') + word
-    } else {
-      lines.push(currentLine)
-      currentLine = word
-    }
-  }
-  lines.push(currentLine)
-
-  if (lines.length > 4) {
-    lines.length = 3
-    lines[2] += '...'
-  }
-  return lines
-}
-
 // Toggle the spin-off preview: enter it using the currently selected idea as the
 // single root, or exit if already previewing.
 function toggleSpinOffPreview() {
@@ -667,17 +642,17 @@ function toggleSpinOffPreview() {
                 dominant-baseline="central"
                 text-anchor="middle"
                 fill="#fff"
-                font-size="0.25"
+                :font-size="labelFontSize"
+                font-family="monospace"
+                :transform="`scale(${node.label.scale})`"
                 class="node-label"
               >
                 <tspan
-                  v-for="(line, i) in getNodeTitleLines(node.text)"
+                  v-for="(line, i) in node.label.rows"
                   :key="i"
                   x="0"
-                  :dy="i === 0 ? (-(getNodeTitleLines(node.text).length - 1) * 0.6) + 'em' : '1.2em'"
-                >
-                  {{ line }}
-                </tspan>
+                  :y="line.y * labelFontSize"
+                >{{ line.text }}</tspan>
               </text>
               <text v-if="node.hidden" x="0.74" y="-0.68" font-size="0.38" fill="white"
                 stroke="#132438" stroke-width="0.08" paint-order="stroke">+{{ node.hidden }}</text>

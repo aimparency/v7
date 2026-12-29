@@ -28,7 +28,8 @@
         -0.6
       ],
       "weight": 30,
-      "hypothesis": "Labels that never cross the bubble border make the graph readable at a glance, so ideas can be scanned without hovering or zooming."
+      "hypothesis": "Labels that never cross the bubble border make the graph readable at a glance, so ideas can be scanned without hovering or zooming.",
+      "reflection": "The largest measured corner radius was 96.8% of the bubble at 21 px and 91.9% at 100 px. Geometry holds in Chromium. Long labels may still require zooming to read."
     }
   ],
   "supportedIdeas": [
