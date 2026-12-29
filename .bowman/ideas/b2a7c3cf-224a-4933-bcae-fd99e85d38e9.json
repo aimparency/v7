@@ -11,9 +11,9 @@
         0.82,
         3.66
       ],
-      "weight": 35.6184,
+      "weight": 34.906031999999996,
       "hypothesis": "Measured actual cost per idea gives the calibration the 30+ estimate/actual pairs it is waiting for within weeks instead of months.",
-      "reflection": "The data path now exists end to end, but 'within weeks' looks unlikely: most work currently runs through Claude Code with the Stop hook, which records no cost. 30+ pairs need either more harness cycles or a cost record for hook-driven sessions."
+      "reflection": "At bb8829e9, hook-labelled increases totalled $21.23 of $23.63 nominal recorded. Across 34 ideas with spend, eight were implemented and only four had non-default estimates before the first recorded increase. The measurement path works but the 30-pair calibration target remains unmet (431e3a26)."
     },
     {
       "ideaId": "3244cd8d-96ac-4fbf-8068-a96450552d3a",
@@ -21,7 +21,7 @@
         -2.07,
         3.13
       ],
-      "weight": 13.356900000000001,
+      "weight": 13.089762,
       "hypothesis": "Letting value flow only through living ideas makes the ranking reflect the routes still being pursued; refuted if, after the change, the top of the ranking is no closer to what Felix would pick next."
     },
     {
@@ -30,7 +30,7 @@
         0.77,
         3.67
       ],
-      "weight": 7.4205000000000005,
+      "weight": 7.2720899999999995,
       "hypothesis": "Realized costs spread over months only compare fairly with estimates in today's money; without compounding, older work looks too cheap and the calibration is biased toward it."
     },
     {
@@ -39,7 +39,7 @@
         -3.27,
         -1.83
       ],
-      "weight": 8.245000000000001,
+      "weight": 8.0801,
       "hypothesis": "Cost estimates that ignore falling AI prices overstate future AI work and understate the gain from waiting; accounting for it changes which AI-heavy ideas rank first.",
       "reflection": "RESEARCHED https://hai.stanford.edu/ai-index/2025-ai-index-report reports a >280× inference price drop at GPT-3.5 benchmark performance, Nov 2022–Oct 2024. INFERRED this does not calibrate accepted work. A rising value/cost ratio can favor indefinite delay even as total benefit falls. Compare saved cost against foregone value in common units when deciding timing."
     },
@@ -49,7 +49,7 @@
         -1.43,
         -3.47
       ],
-      "weight": 14.55,
+      "weight": 14.258999999999999,
       "hypothesis": "Hook-driven sessions are where most work happens today; recording their cost gives the calibration its 30+ pairs within weeks.",
       "reflection": "Mechanism confirmed 2026-11-24 16:50 (first real record, $0.5448). After 16 priced turns: $20.13 API-equivalent, $17.54 attributed to ideas, largest 74a932da $4.89. Noise seen: a reflection on a parent connection is stored in the parent's file, so containers (d4203221 got $1.62) collect cost of their children's turns; for calibration, compare leaves only or skip ideas whose only change in a turn was a reflection. Whether 30+ estimate/actual pairs arrive within weeks: check around 2026-12-08."
     },
@@ -59,9 +59,19 @@
         -0.12,
         3.75
       ],
-      "weight": 3,
+      "weight": 2.9399999999999995,
       "hypothesis": "At least 30 non-default costs were recorded before the first cited change and their Spearman correlation with eventual churn exceeds 0.3. Fewer cases would leave the current calibration underpowered.",
       "reflection": "Both criteria met on 32 estimates. Prior cost tracks churn moderately in the cited subset. A first citation may follow earlier work, and uncited changes or shared commits limit attribution. This does not validate dollar or duration predictions."
+    },
+    {
+      "ideaId": "431e3a26-09e4-4fcd-ba1b-251b24edf83e",
+      "relativePosition": [
+        2.87,
+        -2.41
+      ],
+      "weight": 2,
+      "hypothesis": "At least 30 implemented ideas have a non-default estimate predating their first recorded spend. Refute if raw spend coverage includes too many incomplete or unestimated ideas.",
+      "reflection": "Refuted. Only 4/30 needed pairs available. Counting every metered idea includes proposals and unfinished work. Avoid fitting a dollar forecast until enough completed pre-estimated ideas exist."
     }
   ],
   "supportedIdeas": [
@@ -76,7 +86,7 @@
   "intrinsicValue": 0,
   "cost": 1,
   "realizedCostUsd": 0.754049,
-  "selfWeight": 17.8092,
+  "selfWeight": 17.453015999999998,
   "duration": 1,
   "costVariance": 0,
   "valueVariance": 0

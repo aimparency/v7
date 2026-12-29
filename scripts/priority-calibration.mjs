@@ -2,7 +2,7 @@
 // Calibration check for the priority model (b2a7c3cf): do cost estimates predict
 // actual effort? Two measures of effort: code churn (added + deleted lines outside
 // .bowman) of the commits whose subject cites an implemented idea's short id, and
-// the harness dollars recorded on an idea (realizedCostUsd), compounded to
+// the harness and session dollars recorded on an idea (realizedCostUsd), compounded to
 // today's money (5c1ccaa8).
 import fs from "node:fs";
 import path from "node:path";
@@ -32,17 +32,22 @@ const YEAR_MS = 365 * 86_400_000;
 const compoundedUsd = (increases, now) =>
   increases.reduce((sum, { at, usd }) => sum + usd * (1 + ANNUAL_RATE) ** (Math.max(0, now - at) / YEAR_MS), 0);
 function realizedIncreases(file, current) {
-  const history = execFileSync("git", ["-C", root, "log", "--reverse", "--format=@@%ct", "-p", "--", file], { encoding: "utf8", maxBuffer: 1 << 28 });
+  const history = execFileSync("git", ["-C", root, "log", "--reverse", "--format=@@%ct|%P|%s", "-p", "--", file], { encoding: "utf8", maxBuffer: 1 << 28 });
   const increases = [];
-  let at = 0, previous = 0;
+  let at = 0, previous = 0, parent, hook;
   for (const line of history.split("\n")) {
-    if (/^@@\d+$/.test(line)) at = Number(line.slice(2)) * 1000;
+    const header = line.match(/^@@(\d+)\|([^|]*)\|(.*)$/);
+    if (header) {
+      at = Number(header[1]) * 1000;
+      parent = header[2].split(" ")[0];
+      hook = header[3] === "Record session cost (hook)";
+    }
     const value = line.match(/^\+\s*"realizedCostUsd": ([\d.e-]+)/);
     if (!value) continue;
-    if (Number(value[1]) > previous) increases.push({ at, usd: Number(value[1]) - previous });
+    if (Number(value[1]) > previous) increases.push({ at, parent, hook, usd: Number(value[1]) - previous });
     previous = Number(value[1]);
   }
-  if (current > previous) increases.push({ at: Date.now(), usd: current - previous });
+  if (current > previous) increases.push({ at: Date.now(), parent: "HEAD", usd: current - previous });
   return increases;
 }
 
@@ -70,7 +75,14 @@ for (const file of fs.readdirSync(ideasDir)) {
   const idea = JSON.parse(fs.readFileSync(path.join(ideasDir, file), "utf8"));
   if (idea.realizedCostUsd) {
     const increases = realizedIncreases(path.join(".bowman", "ideas", file), idea.realizedCostUsd);
-    paid.push({ cost: idea.cost ?? 1, nominal: idea.realizedCostUsd, usd: compoundedUsd(increases, Date.now()) });
+    paid.push({
+      cost: idea.cost ?? 1,
+      implemented: idea.status?.state === "implemented",
+      prior: priorCost(increases[0]?.parent, file),
+      nominal: idea.realizedCostUsd,
+      usd: compoundedUsd(increases, Date.now()),
+      hook: increases.reduce((total, entry) => total + (entry.hook ? entry.usd : 0), 0),
+    });
   }
   if (idea.status?.state !== "implemented") continue;
   const cited = commits.filter((c) => c.churn > 0 && c.subject.includes(idea.id.slice(0, 8)));
@@ -122,5 +134,15 @@ if (predictions.length > 1) {
 if (predictions.length < 30) console.log("Too few non-default prior estimates to calibrate (< 30).");
 
 const sum = (values) => values.reduce((total, value) => total + value, 0);
-console.log(`ideas with recorded harness dollars: ${paid.length}, $${sum(paid.map((r) => r.nominal)).toFixed(2)} nominal, $${sum(paid.map((r) => r.usd)).toFixed(2)} in today's money`);
-if (paid.length > 1) console.log(`Spearman(cost, harness dollars today): ${spearman(paid.map((r) => r.cost), paid.map((r) => r.usd)).toFixed(2)}`);
+console.log(`ideas with recorded agent dollars: ${paid.length}, $${sum(paid.map((r) => r.nominal)).toFixed(2)} nominal, $${sum(paid.map((r) => r.usd)).toFixed(2)} in today's money`);
+if (paid.length > 1) console.log(`Spearman(cost, agent dollars today): ${spearman(paid.map((r) => r.cost), paid.map((r) => r.usd)).toFixed(2)}`);
+
+const completed = paid.filter(r => r.implemented);
+const measured = completed.filter(r => r.prior !== null && r.prior !== 1);
+console.log(`nominal increases in hook-labelled commits: $${sum(paid.map(r => r.hook)).toFixed(2)}`);
+console.log(`implemented with recorded spend: ${completed.length}, with non-default cost before first recorded spend: ${measured.length}`);
+if (measured.length < 30) {
+  console.log("Too few completed prior estimates to calibrate against spend (< 30).");
+} else {
+  console.log(`Spearman(prior cost, agent dollars today) on completed work: ${spearman(measured.map(r => r.prior), measured.map(r => r.usd)).toFixed(2)}`);
+}

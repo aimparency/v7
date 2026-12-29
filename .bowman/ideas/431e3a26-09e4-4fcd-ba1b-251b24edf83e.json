@@ -1,0 +1,24 @@
+{
+  "id": "431e3a26-09e4-4fcd-ba1b-251b24edf83e",
+  "text": "Count completed ideas estimated before the first recorded dollar increase",
+  "description": "Keep all-idea spending totals for accounting. Separate the subset suitable for comparing estimates with completed work. Earlier unmetered activity and shared turns still limit inference. Keep hook labels descriptive since other sessions may post costs under other subjects.",
+  "archived": false,
+  "color": "#662d53",
+  "tags": [],
+  "supportingConnections": [],
+  "supportedIdeas": [
+    "b2a7c3cf-224a-4933-bcae-fd99e85d38e9"
+  ],
+  "committedIn": [],
+  "status": {
+    "state": "implemented",
+    "comment": "At bb8829e9, node scripts/priority-calibration.mjs reported 34 ideas with agent dollars. Eight implemented, only four with a non-default estimate committed before their first recorded spend. $21.23 in hook-labelled increases out of $23.63 nominal. Both temporary Git repository tests passed, including incomplete, revised, default and missing estimates.",
+    "date": 1798514106975
+  },
+  "intrinsicValue": 0,
+  "cost": 1,
+  "selfWeight": 1,
+  "duration": 1,
+  "costVariance": 0,
+  "valueVariance": 0
+}
