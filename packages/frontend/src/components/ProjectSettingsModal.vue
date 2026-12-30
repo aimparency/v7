@@ -85,6 +85,20 @@ async function loadLinkedRepos() {
 // With accounts other people use this server: no directories of the machine,
 // no agents, so the sections about them are left out.
 const accounts = hasAccounts()
+type MatrixIdentity = { identity: string, peer: string }
+const matrix = ref<{ linked: MatrixIdentity | null, active: MatrixIdentity | null }>()
+const matrixBusy = ref(false)
+const matrixError = ref('')
+const matrixReady = computed(() => matrix.value?.linked && matrix.value.active?.identity === matrix.value.linked.identity && matrix.value.active.peer === matrix.value.linked.peer)
+async function updateMatrix(change?: MatrixIdentity | null) {
+  matrixBusy.value = true
+  matrixError.value = ''
+  try {
+    matrix.value = await trpc.system.heurekai.mutate({ space: projectStore.projectPath, change })
+  } catch {
+    matrixError.value = 'Could not verify the local gateway or save this setting. Refresh and try again.'
+  } finally { matrixBusy.value = false }
+}
 const showMerge = ref(false)
 const mergeBusy = ref(false)
 async function updateSettingsAfterMerge(addedStatuses: NonNullable<ProjectMeta['statuses']>) {
@@ -423,6 +437,7 @@ onMounted(async () => {
     document.activeElement.blur()
   }
 
+  if (!accounts) void updateMatrix()
   // Load data
   loading.value = true
   try {
@@ -745,6 +760,27 @@ const save = async () => {
           </p>
       </fieldset>
     </template>
+
+    <fieldset v-if="!accounts" class="settings-section">
+      <legend>Matrix identity · Heurekai</legend>
+      <div class="form-group">
+        <p v-if="matrix?.linked">
+          {{ matrixReady ? 'Connected' : 'Linked · gateway offline or different' }} · {{ matrix.linked.identity }}
+          <br />Peer · {{ matrix.linked.peer }}
+        </p>
+        <p v-else-if="matrix?.active">Use {{ matrix.active.identity }} to talk to {{ matrix.active.peer }}?</p>
+        <p v-else class="hint-text">Start your Heurekai gateway at ~/.config/heurekai/active.sock and refresh.</p>
+        <p class="hint-text">Applies immediately on this computer. Use the separate social MCP in an isolated session.
+          <a href="https://github.com/aimparency/heurekai/blob/main/LAPTOP.md" target="_blank" rel="noopener">Setup guide</a>
+        </p>
+        <div class="add-repo-row">
+          <button type="button" class="action-btn" :disabled="matrixBusy" @click="updateMatrix()">Refresh</button>
+          <button v-if="matrix?.linked" type="button" class="action-btn" :disabled="matrixBusy" @click="updateMatrix(null)">Unlink</button>
+          <button v-else-if="matrix?.active" type="button" class="action-btn" :disabled="matrixBusy" @click="updateMatrix(matrix.active)">Enable for this space</button>
+        </div>
+        <p v-if="matrixError" role="alert">{{ matrixError }}</p>
+      </div>
+    </fieldset>
 
     <fieldset class="settings-section">
       <legend>Linked spaces</legend>
