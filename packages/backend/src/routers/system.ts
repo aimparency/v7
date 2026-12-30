@@ -1,4 +1,4 @@
-import { binding, identity, probe } from '../heurekai.js';
+import { binding, identity, probe, registerSpace, registration } from '../heurekai.js';
 import { z } from 'zod';
 import { hasAccounts } from 'shared/server-config';
 import { localMcpCommand } from '../local-mcp.js';
@@ -7,12 +7,18 @@ import { readSystemStatus, writeSystemStatus } from '../storage/project.js';
 import { spaceAddress } from '../spaces/address.js';
 
 export const systemRouter = t.router({
+  registerMatrix: delayedProcedure.input(z.object({ space: spaceAddress, request: registration }))
+    .mutation(async ({ input, ctx }) => {
+      if (hasAccounts() || ctx.foreignOrigin || !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ctx.address ?? '')) throw new Error('Local settings only');
+      return registerSpace(input.space, input.request);
+    }),
+
   heurekai: delayedProcedure.input(z.object({ space: spaceAddress, change: identity.nullable().optional() }))
     .mutation(async ({ input, ctx }) => {
       if (hasAccounts() || ctx.foreignOrigin) throw new Error('Local settings only');
       const linked = await binding(input.space, input.change);
       const active = await probe().catch(() => null);
-      return { linked, active };
+      return { linked, active, domain: linked ? null : (await registerSpace(input.space).catch(() => null))?.domain ?? null };
     }),
 
   mcpCommand: delayedProcedure.query(() => hasAccounts() ? null : localMcpCommand()),

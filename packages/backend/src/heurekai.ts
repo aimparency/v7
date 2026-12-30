@@ -11,12 +11,16 @@ const config = () => join(homedir(), '.config', 'heurekai');
 
 // Only probe the local, owner-selected socket. Never take a path from an idea space.
 export function probe(socket = join(config(), 'active.sock')) {
-  return new Promise<z.infer<typeof identity>>((resolve, reject) => {
+  return exchange(socket, '{"op":"identity"}', 3000).then(reply => identity.parse(z.object({ok: identity}).parse(reply).ok));
+}
+
+function exchange(socket: string, message: string, timeout: number) {
+  return new Promise<unknown>((resolve, reject) => {
     const client = createConnection(socket);
-    const timer = setTimeout(() => client.destroy(), 3000);
+    const timer = setTimeout(() => client.destroy(), timeout);
     let response = '';
     client.setEncoding('utf8');
-    client.on('connect', () => client.write('{"op":"identity"}\n'));
+    client.on('connect', () => client.write(message + "\n"));
     client.on('error', reject);
     client.on('close', () => {
       clearTimeout(timer);
@@ -26,7 +30,7 @@ export function probe(socket = join(config(), 'active.sock')) {
       response += chunk;
       if (response.length > 4096) return client.destroy();
       if (!response.includes('\n')) return;
-      try { resolve(identity.parse(JSON.parse(response).ok)); }
+      try { resolve(JSON.parse(response)); }
       catch { reject(new Error('Invalid gateway reply')); }
       client.destroy();
     });
@@ -53,4 +57,21 @@ export async function binding(space: string, change?: z.infer<typeof identity> |
   await writeFile(temp, JSON.stringify(current), { mode: 0o600, flag: 'wx' });
   await rename(temp, file);
   return current;
+}
+
+// A separate, short-lived owner listener accepts only the selected idea space.
+// No registration token or Matrix credentials cross this socket.
+export const registration = z.object({
+  domain: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9.-]*(:[0-9]{1,5})?$/).max(255),
+  name: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/)
+});
+
+export async function registerSpace(space: string, request?: z.infer<typeof registration>) {
+  const path = await realpath(basename(space) === '.bowman' ? dirname(space) : space);
+  if (request && await binding(space)) throw new Error('Already linked');
+  const response = await exchange(join(config(), 'register.sock'),
+    JSON.stringify({ op: request ? 'register' : 'status', path, ...request }), request ? 120000 : 1500);
+  const result = z.object({ domain: registration.shape.domain, identity: address.optional() }).parse(response);
+  if (request && result.identity !== `@heurekai-${request.name}:${request.domain}`) throw new Error('Check owner terminal');
+  return result;
 }

@@ -86,9 +86,25 @@ async function loadLinkedRepos() {
 // no agents, so the sections about them are left out.
 const accounts = hasAccounts()
 type MatrixIdentity = { identity: string, peer: string }
-const matrix = ref<{ linked: MatrixIdentity | null, active: MatrixIdentity | null }>()
+const matrix = ref<{ linked: MatrixIdentity | null, active: MatrixIdentity | null, domain: string | null }>()
 const matrixBusy = ref(false)
 const matrixError = ref('')
+const matrixName = ref('')
+const createdIdentity = ref('')
+async function registerMatrix() {
+  const domain = matrix.value?.domain
+  const name = matrixName.value
+  if (!domain || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(name) ||
+      !window.confirm(`Create @heurekai-${name}:${domain} for this idea space? This uses one registration.`)) return
+  matrixBusy.value = true
+  matrixError.value = ''
+  try {
+    const result = await trpc.system.registerMatrix.mutate({ space: projectStore.projectPath, request: { domain, name } })
+    createdIdentity.value = result.identity ?? ''
+  } catch {
+    matrixError.value = 'Check the Heurekai terminal and account status before retrying.'
+  } finally { matrixBusy.value = false }
+}
 const matrixReady = computed(() => matrix.value?.linked && matrix.value.active?.identity === matrix.value.linked.identity && matrix.value.active.peer === matrix.value.linked.peer)
 async function updateMatrix(change?: MatrixIdentity | null) {
   matrixBusy.value = true
@@ -764,6 +780,16 @@ const save = async () => {
     <fieldset v-if="!accounts" class="settings-section">
       <legend>Matrix identity · Heurekai</legend>
       <div class="form-group">
+        <p v-if="createdIdentity" role="status">Registered {{ createdIdentity }}. Approve a contact in Heurekai before connecting a conversation.</p>
+        <template v-else-if="matrix?.domain && !matrix.linked">
+          <label for="matrix-name">New identity on {{ matrix.domain }}</label>
+          <div class="add-repo-row">
+            <input id="matrix-name" v-model.trim="matrixName" placeholder="garden" maxlength="40" :disabled="matrixBusy" @keydown.enter.prevent />
+            <button type="button" class="action-btn" :disabled="matrixBusy || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(matrixName)" @click="registerMatrix">Create identity</button>
+          </div>
+          <p class="hint-text">One registration for @heurekai-{{ matrixName || 'garden' }}:{{ matrix.domain }}.</p>
+        </template>
+        <p v-else-if="!matrix?.linked" class="hint-text">To create an identity, <a href="https://github.com/aimparency/heurekai/blob/main/REGISTRATION.md" target="_blank" rel="noopener">enable local registration</a> and refresh.</p>
         <p v-if="matrix?.linked">
           {{ matrixReady ? 'Connected' : 'Linked · gateway offline or different' }} · {{ matrix.linked.identity }}
           <br />Peer · {{ matrix.linked.peer }}
