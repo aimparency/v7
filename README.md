@@ -70,6 +70,15 @@ Start and watch loops from the Loop panel in the UI.
 
 Coding agents read and change the space through the Aimparency MCP server: ideas, priorities, context paths, hypotheses and reflections, phases. See [`packages/mcp/README.md`](packages/mcp/README.md) for connecting Claude Code, Codex or another MCP client.
 
+From the Aimparency checkout on the machine running the backend, connect without opening the UI. Run one command, then reconnect your agent.
+
+```sh
+pnpm mcp:connect codex
+pnpm mcp:connect claude
+```
+
+For a server with accounts, use `pnpm mcp:connect codex --server community --account alex --space garden` with your own server name, account and space slug. The terminal prompts for the password. See [headless setup](packages/mcp/README.md#headless-setup) for port selection, token storage and other clients.
+
 ## `.bowman` Layout
 
 ```text

@@ -4,15 +4,19 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { projectChat } from "./tools/agent-chat.js";
 import { createMcpServer } from "./factory.js";
 import { createBackendClient } from "./client.js";
+import { readProfile, verifyProfile } from "./profile.js";
 import { spaceOfDirectory } from "./working-space.js";
 
-const backend = createBackendClient(process.env.AIMPARENCY_TOKEN);
+// Leave time for discovery and a tool call within the Codex check's 8s budget.
+const profile = process.argv[2] === "--profile" ? readProfile(process.argv[3]) : undefined;
+const backend = createBackendClient(profile?.token ?? process.env.AIMPARENCY_TOKEN, 2000, profile?.url);
 
 async function main() {
   // The client starts this server in its working directory: that repo's space
   // is the default, and calls name another space to work there.
-  const space = spaceOfDirectory(process.cwd());
-  const server = createMcpServer(backend.trpc, space, projectChat(space));
+  if (profile) await verifyProfile(backend.trpc, profile);
+  const space = profile?.space ?? spaceOfDirectory(process.cwd());
+  const server = createMcpServer(backend.trpc, space, profile ? undefined : projectChat(space));
   const transport = new StdioServerTransport();
   await server.connect(transport);
   console.error("Aimparency MCP Server running on stdio");

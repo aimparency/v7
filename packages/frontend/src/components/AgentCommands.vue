@@ -21,7 +21,7 @@ const stdioAgents = (stdio: Stdio): Agent[] => {
   return [
     {
       id: 'claude', name: 'Claude Code',
-      command: line(['claude', 'mcp', 'add', '--scope', 'user', ...env.flatMap(pair => ['-e', pair]), 'aimparency', '--', ...launch]),
+      command: line(['claude', 'mcp', 'add', '--scope', 'user', 'aimparency', ...env.flatMap(pair => ['-e', pair]), '--', ...launch]),
       note: 'For all your projects; the tools name the space they work on.'
     },
     {

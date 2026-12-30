@@ -32,15 +32,15 @@ export async function askYesNo(question, fallback = false) {
 }
 
 // Typed without echo in a terminal.
-export async function askHidden(question) {
+export async function askHidden(question, output = process.stdout) {
   if (!process.stdin.isTTY) {
-    process.stdout.write(`${question} `);
+    output.write(`${question} `);
     const value = await nextLine();
-    process.stdout.write('\n');
+    output.write('\n');
     return value;
   }
   closeQuestions();
-  process.stdout.write(`${question} `);
+  output.write(`${question} `);
   const { stdin } = process;
   stdin.setRawMode(true);
   stdin.resume();
@@ -51,14 +51,14 @@ export async function askHidden(question) {
       for (const char of chunk) {
         if (char === '\u0003') {
           stdin.setRawMode(false);
-          process.stdout.write('\n');
+          output.write('\n');
           process.exit(130);
         }
         if (char === '\r' || char === '\n') {
           stdin.off('data', onData);
           stdin.setRawMode(false);
           stdin.pause();
-          process.stdout.write('\n');
+          output.write('\n');
           resolve(value);
           return;
         }

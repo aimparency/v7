@@ -11,6 +11,7 @@
     "dev:host": "node scripts/run-local-stack.mjs dev --host",
     "start": "node scripts/run-local-stack.mjs start",
     "start:fast": "node scripts/run-local-stack.mjs start --no-build",
+    "mcp:connect": "tsx scripts/connect-mcp.mjs",
     "accounts": "tsx scripts/accounts.mjs",
     "spaces": "tsx scripts/spaces.mjs",
     "validate:local-runtime": "node scripts/validate-local-runtime.mjs",

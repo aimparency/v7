@@ -2,11 +2,29 @@
 
 Model Context Protocol (MCP) server for Aimparency. It lets external LLM tooling interact with ideas, phases, project metadata, and hypotheses and their reflections through the local Aimparency backend.
 
-This package is an optional integration. The main open source product story is still:
+## Headless setup
 
-1. run Aimparency locally
-2. open a local repo or workspace in the browser UI
-3. optionally connect an MCP client to that same local backend
+Run one of these commands in the Aimparency checkout on the same machine as the running backend, as the OS user who runs the agent. This needs the checkout’s dependencies (`pnpm install`). It does not start or restart Aimparency.
+
+```sh
+pnpm mcp:connect codex
+pnpm mcp:connect claude
+pnpm -s mcp:connect json
+```
+
+Codex and Claude Code get a user-level stdio entry named `aimparency`. Use `--name garden` to keep an existing entry and its approvals. The JSON command prints an `mcpServers` configuration on stdout for other clients. Restart or reconnect the client after setup.
+
+- **Local mode** uses the backend WebSocket port from the running checkout’s runtime configuration, then `PORT_BACKEND_WS` or 3001. Override it with `--port 3002`. Start the agent in a project with a `.bowman` directory or pass an absolute path as `space` in tool calls.
+- **Account mode** uses the server’s single HTTP port and `/trpc`. Use the same `--server` as the launcher, or omit it for the default server. If another OS user runs the server, supply its port directly. Both modes require a loopback listener.
+
+```sh
+pnpm mcp:connect codex --server community --account alex --space garden
+pnpm mcp:connect claude --port 4000 --account alex --space garden
+```
+
+Enter the account password at the hidden prompt or supply one line on stdin from a password manager. The command signs in, requests a token scoped to the chosen slug and logs out the temporary session. It checks the token and reads the space’s phases before installing. The token grants the account’s existing space permissions. Public reads remain available elsewhere.
+
+The MCP entry refers to a private file under `~/.config/aimparency/mcp/` (mode 0600). Keep it private and use trusted clients. The token stays out of command arguments and JSON output. Each successful account setup issues a new token. Revoke unused logins in the account’s token list. A client with a profile defaults to its configured slug from any working directory.
 
 ## Compact navigation
 
